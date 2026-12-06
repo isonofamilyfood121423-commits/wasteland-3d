@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#2b2d42">
+<title>ふたりのタスク</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 2人の暮らしの道具。やさしいが、迷わず速く使える
+   IDEA: 冷蔵庫に貼る家族の伝言ボード。名前ごとの色のマグネット
+   PICTURE: 期限ごとに並ぶタスクリストそのもの。下に常に入力欄
+   COLOUR/TYPE: 墨紺 #2b2d42 の帯＋生成り地、自分=青・相手=桃・ふたり=山吹。Zen Maru Gothic
+   LAYOUT: 上に帯と絞り込み、1カラムのリスト、下に固定の追加バー、編集は下から出るシート */
+:root{color-scheme:light dark;--bg:light-dark(#f7f4ee,#15171f);--card:light-dark(#fff,#1f222c);--ink:light-dark(#24262f,#eceef3);--sub:light-dark(#6d7180,#9ea3b3);--line:light-dark(#e7e2d8,#2e323f);--band:#2b2d42;--a:#3b82f6;--b:#ec5f8b;--both:#e3a008;--red:#dc3545}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Maru Gothic",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--band);color:#fff;padding:calc(12px + env(safe-area-inset-top)) max(4vw,14px) 12px;position:sticky;top:0;z-index:5}
+.top{display:flex;align-items:center;gap:10px}
+header h1{margin:0;font-size:22px;font-weight:900;flex:1;line-height:1.2}
+.sync{font-size:12px;padding:3px 10px;border-radius:20px;background:#ffffff22;white-space:nowrap}
+.sync.on{background:#22c55e33;color:#bbf7d0}.sync.off{background:#ef444433;color:#fecaca}
+.gear{width:44px;height:44px;border-radius:12px;border:0;background:#ffffff1a;color:#fff;font-size:20px}
+.stats{display:flex;gap:16px;margin-top:8px;font-size:13px;opacity:.9;flex-wrap:wrap}
+.stats b{font-size:18px;margin-right:2px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px max(4vw,14px) 2px;max-width:760px;margin:0 auto}
+.chip{flex:none;border:2px solid var(--line);background:var(--card);border-radius:20px;padding:6px 14px;font-size:14px;font-weight:700;min-height:40px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:1px}
+</style>
+<header>
+  <div class="top"><h1>ふたりのタスク</h1><span class="sync" id="sync">この端末のみ</span><button class="gear" id="openSet" aria-label="設定">⚙</button></div>
+  <div class="stats" id="stats"></div>
+</header>
+<div class="chips" id="who"></div>
+<div class="chips" id="cats"></div>
+
+<style>
+main{max-width:760px;margin:0 auto;padding:6px max(4vw,14px) calc(150px + env(safe-area-inset-bottom))}
+.grp{margin:18px 0 6px;font-size:14px;font-weight:900;color:var(--sub);display:flex;gap:8px;align-items:center}
+.grp.late{color:var(--red)}
+.grp span{font-weight:500}
+.t{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c,var(--line));border-radius:12px;padding:8px 10px 8px 8px;margin-bottom:6px}
+.ck{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:none;display:grid;place-items:center}
+.ck i{width:26px;height:26px;border-radius:50%;border:2.5px solid var(--c,var(--sub));display:grid;place-items:center;font-style:normal;color:#fff;font-size:15px;transition:background .15s}
+.t.done .ck i{background:var(--c,var(--sub))}
+.body{flex:1;min-height:44px;display:flex;flex-direction:column;justify-content:center;background:none;border:0;text-align:left;padding:0}
+.ttl{font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.t.done .ttl{text-decoration:line-through;color:var(--sub)}
+.meta{font-size:12.5px;color:var(--sub);display:flex;gap:8px;flex-wrap:wrap;margin-top:1px}
+.meta .late{color:var(--red);font-weight:700}
+.empty{text-align:center;color:var(--sub);padding:40px 10px}
+.donebar{display:flex;justify-content:space-between;align-items:center;margin-top:22px}
+.lnk{background:none;border:0;color:var(--sub);font-size:14px;text-decoration:underline;min-height:40px;padding:0 4px}
+.sample{font-size:12px;color:var(--sub);margin:10px 0 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+</style>
+<main id="list"></main>
+
+<style>
+.add{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px max(4vw,14px) calc(10px + env(safe-area-inset-bottom));z-index:6;box-shadow:0 -4px 16px #0000001a}
+.add form{max-width:760px;margin:0 auto;display:flex;gap:8px;align-items:center}
+.add input{flex:1;height:48px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px}
+.whob{flex:none;height:48px;min-width:64px;border:0;border-radius:12px;color:#fff;font-weight:900;font-size:14px;padding:0 10px}
+.plus{flex:none;width:48px;height:48px;border:0;border-radius:12px;background:var(--band);color:#fff;font-size:26px;line-height:1}
+.addopts{max-width:760px;margin:6px auto 0;display:flex;gap:6px;font-size:13px;overflow-x:auto}
+.addopts button{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:16px;padding:4px 12px;min-height:34px;font-size:13px}
+.addopts button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+<div class="add">
+  <form id="addF"><button type="button" class="whob" id="addWho"></button><input id="addT" placeholder="やることを入力" autocomplete="off" enterkeyhint="done"><button class="plus" aria-label="追加">＋</button></form>
+  <div class="addopts" id="addDue"></div>
+</div>
+
+<style>
+.sheet{position:fixed;inset:0;background:#0007;z-index:10;display:none;align-items:flex-end;justify-content:center}
+.sheet.show{display:flex}
+.pane{background:var(--card);width:100%;max-width:640px;border-radius:18px 18px 0 0;padding:18px max(4vw,16px) calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow-y:auto}
+.pane h2{margin:0 0 12px;font-size:20px}
+.f{margin-bottom:14px}
+.f>label,.f>.lb{display:block;font-size:13px;font-weight:700;color:var(--sub);margin-bottom:4px}
+.f input,.f select,.f textarea{width:100%;border:2px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);font-size:16px;min-height:46px}
+.f textarea{min-height:80px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;min-height:44px;border:2px solid var(--line);background:var(--bg);border-radius:10px;font-weight:700;font-size:14px;padding:0 8px}
+.seg button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.acts{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.btn{flex:1;min-height:48px;border:0;border-radius:12px;background:var(--band);color:#fff;font-weight:900;font-size:15px;padding:0 14px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn.ghost{background:none;border:2px solid var(--line);color:var(--ink)}
+.btn.del{background:none;border:2px solid var(--red);color:var(--red);flex:0 0 auto}
+.btn.line{background:#06c755}
+.note{font-size:13px;color:var(--sub);line-height:1.6;margin:4px 0 12px}
+.box{border:1px dashed var(--line);border-radius:12px;padding:12px;margin-bottom:14px}
+code{font-size:12px;overflow-wrap:anywhere;background:var(--bg);padding:2px 4px;border-radius:4px}
+.toast{position:fixed;left:50%;bottom:calc(130px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;white-space:nowrap}
+.toast.show{opacity:1}
+</style>
+<div class="sheet" id="edit"><div class="pane">
+  <h2 id="eH">タスクを編集</h2>
+  <div class="f"><label for="eT">やること</label><input id="eT"></div>
+  <div class="f"><span class="lb">担当</span><div class="seg" id="eWho"></div></div>
+  <div class="row2">
+    <div class="f"><label for="eDue">期限</label><input type="date" id="eDue"></div>
+    <div class="f"><label for="eCat">カテゴリ</label><select id="eCat"></select></div>
+  </div>
+  <div class="f"><span class="lb">繰り返し（完了すると次の期限で復活）</span><div class="seg" id="eRep"></div></div>
+  <div class="f"><label for="eNote">メモ</label><textarea id="eNote" placeholder="詳細・リンクなど"></textarea></div>
+  <p class="note" id="eInfo"></p>
+  <div class="acts"><button class="btn del" id="eDel">削除</button><button class="btn ghost" id="eCancel">閉じる</button><button class="btn" id="eSave">保存</button></div>
+</div></div>
+
+<div class="sheet" id="set"><div class="pane">
+  <h2>設定</h2>
+  <div class="row2">
+    <div class="f"><label for="nA">名前（1人目）</label><input id="nA" maxlength="10"></div>
+    <div class="f"><label for="nB">名前（2人目）</label><input id="nB" maxlength="10"></div>
+  </div>
+  <div class="f"><span class="lb">この端末を使うのは</span><div class="seg" id="meSeg"></div></div>
+  <div class="box" id="shareBox"></div>
+  <div class="acts"><button class="btn ghost" id="setClose">閉じる</button><button class="btn" id="setSave">保存</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=t=>String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS="futari-tasks-v1";
+const CATS=["家事","買い物","引っ越し","予定","お金","その他"];
+const REPS=[["","なし"],["d","毎日"],["w","毎週"],["m","毎月"]];
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const today=()=>ymd(new Date());
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const rkey=()=>{const a=new Uint8Array(18);crypto.getRandomValues(a);return Array.from(a,b=>"abcdefghijkmnpqrstuvwxyz23456789"[b%32]).join("")};
+
+// ---- state ----
+let L={};try{L=JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){}
+L=Object.assign({tasks:{},meta:{a:"IKEJUM",b:"彼女"},me:"a",db:"",room:"",queue:[],sampled:false},L);
+const saveL=()=>{try{localStorage.setItem(LS,JSON.stringify(L))}catch(e){}};
+// 共有リンク（#db=...&room=...）で開いたら設定を取り込む
+(()=>{const h=new URLSearchParams(location.hash.slice(1));const db=h.get("db"),room=h.get("room");
+  if(db&&room&&(db!==L.db||room!==L.room)){L.db=db;L.room=room;L.tasks={};L.queue=[];L.sampled=true;L.me=h.get("me")||"b";saveL();setTimeout(()=>toast("共有タスクに参加しました"),300)}})();
+if(!L.sampled&&!L.room&&!Object.keys(L.tasks).length){ // 初回だけサンプル
+  const t=today();[["ダイアパレスの光回線を管理会社に確認","both",t,"引っ越し"],["初期費用の正式な見積もりをもらう","a",addDays(t,1),"引っ越し"],["トイレットペーパー・洗剤","b","","買い物"],["燃えるごみ出し","a",addDays(t,2),"家事","w"],["家賃の振込","both",addDays(t,20),"お金","m"]]
+   .forEach(([title,who,due,cat,rep],i)=>{const id="s"+i;L.tasks[id]={title,who,due,cat,rep:rep||"",note:"",done:false,sample:true,by:"a",ts:Date.now()-i}});
+  L.sampled=true;saveL()}
+
+let fWho="all",fCat="",showDone=false,addWho=L.me,addDueSel="";
+const shared=()=>!!(L.db&&L.room);
+const base=()=>`https://${L.db.replace(/^https?:\/\//,"").replace(/\/+$/,"")}/rooms/${L.room}`;
+const nm=w=>w==="a"?L.meta.a:w==="b"?L.meta.b:"ふたり";
+const col=w=>w==="a"?"var(--a)":w==="b"?"var(--b)":"var(--both)";
+
+// ---- sync (Firebase Realtime Database REST + EventSource) ----
+let es=null,online=false;
+function setSync(s){const e=$("sync");e.className="sync "+(s==="on"?"on":s==="off"?"off":"");e.textContent=s==="on"?"同期中":s==="off"?"オフライン":s==="wait"?"接続中…":"この端末のみ"}
+async function send(op){ // op: {m:"PUT"|"DELETE"|"PATCH", p:path, d:data}
+  const r=await fetch(base()+op.p+".json",{method:op.m,body:op.d===undefined?undefined:JSON.stringify(op.d)});
+  if(!r.ok)throw new Error("HTTP "+r.status)}
+async function flush(){if(!shared()||!L.queue.length)return;
+  while(L.queue.length){try{await send(L.queue[0]);L.queue.shift();saveL()}catch(e){setSync("off");return}}}
+function push(op){if(!shared())return;L.queue.push(op);saveL();flush()}
+function applyAt(path,data,merge){ // path like "/", "/tasks", "/tasks/id", "/tasks/id/done", "/meta"
+  const seg=path.split("/").filter(Boolean);
+  let root={tasks:L.tasks,meta:L.meta};
+  if(!seg.length){if(merge){if(data&&data.tasks)Object.assign(root.tasks,data.tasks);if(data&&data.meta)Object.assign(root.meta,data.meta)}else{root.tasks=(data&&data.tasks)||{};root.meta=Object.assign({},L.meta,(data&&data.meta)||{})}}
+  else{let o=root;for(let i=0;i<seg.length-1;i++){o[seg[i]]=o[seg[i]]||{};o=o[seg[i]]}
+    const k=seg[seg.length-1];
+    if(data===null)delete o[k];else if(merge&&typeof data==="object")o[k]=Object.assign(o[k]||{},data);else o[k]=data}
+  for(const k in root.tasks)if(!root.tasks[k]||!root.tasks[k].title)delete root.tasks[k];
+  L.tasks=root.tasks;L.meta=root.meta;saveL();render()}
+function connect(){if(es){es.close();es=null}
+  if(!shared()){setSync("local");return}
+  setSync("wait");
+  try{es=new EventSource(base()+".json")}catch(e){setSync("off");return}
+  es.addEventListener("put",ev=>{const j=JSON.parse(ev.data);online=true;setSync("on");applyAt(j.path,j.data,false);flush()});
+  es.addEventListener("patch",ev=>{const j=JSON.parse(ev.data);applyAt(j.path,j.data,true)});
+  es.addEventListener("cancel",()=>{setSync("off");toast("データベースのルールで拒否されました")});
+  es.onerror=()=>{online=false;setSync("off")};
+}
+addEventListener("online",()=>{connect()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&shared()&&(!es||es.readyState===2))connect()});
+
+// ---- task ops ----
+function putTask(id,t){L.tasks[id]=t;saveL();render();push({m:"PUT",p:"/tasks/"+id,d:t})}
+function delTask(id){delete L.tasks[id];saveL();render();push({m:"DELETE",p:"/tasks/"+id})}
+function nextDue(due,rep){const b=due||today();if(rep==="d")return addDays(b,1);if(rep==="w")return addDays(b,7);
+  const d=parse(b);d.setMonth(d.getMonth()+1);return ymd(d)}
+function toggle(id){const t=Object.assign({},L.tasks[id]);
+  if(!t.done&&t.rep){t.due=nextDue(t.due,t.rep);t.ts=Date.now();t.by=L.me;putTask(id,t);toast(`次は ${fmtDue(t.due)} です`);return}
+  t.done=!t.done;t.doneAt=t.done?Date.now():null;t.by=L.me;t.ts=Date.now();putTask(id,t)}
+
+// ---- render ----
+function fmtDue(s){if(!s)return"";const d=parse(s),w="日月火水木金土"[d.getDay()];const t=today();
+  if(s===t)return"今日";if(s===addDays(t,1))return"明日";if(s===addDays(t,-1))return"昨日";return`${d.getMonth()+1}/${d.getDate()}(${w})`}
+function group(t){if(!t.due)return 5;const td=today();if(t.due<td)return 0;if(t.due===td)return 1;if(t.due===addDays(td,1))return 2;if(t.due<=addDays(td,7))return 3;return 4}
+const GN=["期限切れ","今日","明日","1週間以内","それ以降","期限なし"];
+function row(id,t){const late=!t.done&&t.due&&t.due<today();
+  return `<div class="t${t.done?" done":""}" style="--c:${col(t.who)}"><button class="ck" data-ck="${esc(id)}" aria-label="${t.done?"未完了に戻す":"完了"}"><i>${t.done?"✓":""}</i></button>
+  <button class="body" data-ed="${esc(id)}"><span class="ttl">${esc(t.title)}</span><span class="meta"><span>${esc(nm(t.who))}</span>${t.due?`<span class="${late?"late":""}">${fmtDue(t.due)}</span>`:""}${t.cat?`<span>${esc(t.cat)}</span>`:""}${t.rep?`<span>↻${REPS.find(r=>r[0]===t.rep)[1]}</span>`:""}${t.note?"<span>📝</span>":""}</span></button></div>`}
+function render(){
+  document.title="ふたりのタスク";
+  const all=Object.entries(L.tasks);
+  const open=all.filter(([,t])=>!t.done),td=today();
+  const late=open.filter(([,t])=>t.due&&t.due<td).length,tod=open.filter(([,t])=>t.due===td).length;
+  const wk=all.filter(([,t])=>t.done&&t.doneAt&&Date.now()-t.doneAt<7*864e5).length;
+  $("stats").innerHTML=`<span><b>${open.length}</b>件 残り</span><span><b>${tod}</b>件 今日</span>${late?`<span style="color:#fecaca"><b>${late}</b>件 期限切れ</span>`:""}<span><b>${wk}</b>件 今週完了</span>`;
+  $("who").innerHTML=[["all","すべて"],["a",L.meta.a],["b",L.meta.b],["both","ふたり"]].map(([k,l])=>`<button class="chip" data-who="${k}" aria-pressed="${fWho===k}">${k!=="all"?`<span class="dot" style="background:${col(k)}"></span>`:""}${esc(l)}</button>`).join("");
+  $("cats").innerHTML=[["","全カテゴリ"],...CATS.map(c=>[c,c])].map(([k,l])=>`<button class="chip" data-cat="${k}" aria-pressed="${fCat===k}">${l}</button>`).join("");
+  const pass=([,t])=>(fWho==="all"||t.who===fWho||(fWho!=="both"&&t.who==="both"))&&(!fCat||t.cat===fCat);
+  const vis=open.filter(pass).sort((x,y)=>(x[1].due||"9999").localeCompare(y[1].due||"9999")||y[1].ts-x[1].ts);
+  let h="";const g={};vis.forEach(e=>{const k=group(e[1]);(g[k]=g[k]||[]).push(e)});
+  for(let k=0;k<6;k++)if(g[k])h+=`<div class="grp${k===0?" late":""}">${GN[k]}<span>${g[k].length}</span></div>`+g[k].map(([id,t])=>row(id,t)).join("");
+  if(!vis.length)h+=`<div class="empty">${open.length?"この条件のタスクはありません":"やることはありません 🎉<br>下の入力欄から追加できます"}</div>`;
+  const done=all.filter(([,t])=>t.done).filter(pass).sort((x,y)=>(y[1].doneAt||0)-(x[1].doneAt||0));
+  if(done.length){h+=`<div class="donebar"><button class="lnk" id="tgDone">${showDone?"▼":"▶"} 完了したタスク（${done.length}）</button>${showDone?`<button class="lnk" id="clrDone">完了を削除</button>`:""}</div>`;
+    if(showDone)h+=done.map(([id,t])=>row(id,t)).join("")}
+  if(all.some(([,t])=>t.sample))h+=`<div class="sample">※最初に入っているのはサンプルです <button class="lnk" id="clrSample">サンプルを消す</button></div>`;
+  $("list").innerHTML=h;
+  const w=$("addWho");w.textContent=nm(addWho);w.style.background=col(addWho);
+  $("addDue").innerHTML=[["","期限なし"],[today(),"今日"],[addDays(today(),1),"明日"],[addDays(today(),7),"1週間後"]].map(([v,l])=>`<button type="button" data-due="${v}" aria-pressed="${addDueSel===v}">${l}</button>`).join("")+`<button type="button" id="moreAdd">詳しく入力…</button>`;
+}
+
+// ---- events ----
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove("show"),1800)}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.who){fWho=b.dataset.who;render()}
+  else if(b.dataset.cat!==undefined&&b.closest("#cats")){fCat=b.dataset.cat;render()}
+  else if(b.dataset.ck){toggle(b.dataset.ck)}
+  else if(b.dataset.ed){openEdit(b.dataset.ed)}
+  else if(b.dataset.due!==undefined){addDueSel=b.dataset.due;render()}
+  else if(b.id==="tgDone"){showDone=!showDone;render()}
+  else if(b.id==="clrDone"){Object.entries(L.tasks).filter(([,t])=>t.done&&!t.rep).forEach(([id])=>delTask(id));toast("完了したタスクを削除しました")}
+  else if(b.id==="clrSample"){Object.entries(L.tasks).filter(([,t])=>t.sample).forEach(([id])=>delTask(id))}
+  else if(b.id==="moreAdd"){openEdit(null,$("addT").value)}
+});
+$("addWho").onclick=()=>{addWho=addWho==="a"?"b":addWho==="b"?"both":"a";render()};
+$("addF").onsubmit=e=>{e.preventDefault();const v=$("addT").value.trim();if(!v){$("addT").focus();return}
+  putTask(uid(),{title:v,who:addWho,due:addDueSel,cat:"",rep:"",note:"",done:false,by:L.me,ts:Date.now()});$("addT").value="";toast("追加しました")};
+
+// edit sheet
+let cur=null,eWho="both",eRep="";
+function segs(){$("eWho").innerHTML=["a","b","both"].map(w=>`<button type="button" data-ew="${w}" aria-pressed="${eWho===w}">${esc(nm(w))}</button>`).join("");
+  $("eRep").innerHTML=REPS.map(([v,l])=>`<button type="button" data-er="${v}" aria-pressed="${eRep===v}">${l}</button>`).join("")}
+$("eCat").innerHTML=`<option value="">なし</option>`+CATS.map(c=>`<option>${c}</option>`).join("");
+function openEdit(id,title){cur=id;const t=id?L.tasks[id]:{title:title||"",who:addWho,due:addDueSel,cat:fCat,rep:"",note:""};
+  $("eH").textContent=id?"タスクを編集":"タスクを追加";$("eT").value=t.title;$("eDue").value=t.due||"";$("eCat").value=t.cat||"";$("eNote").value=t.note||"";
+  eWho=t.who;eRep=t.rep||"";segs();$("eDel").style.display=id?"":"none";
+  $("eInfo").textContent=id&&t.ts?`最終更新：${nm(t.by)}・${new Date(t.ts).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}`:"";
+  $("edit").classList.add("show");if(!id)setTimeout(()=>$("eT").focus(),50)}
+$("edit").addEventListener("click",e=>{const b=e.target.closest("button");if(e.target.id==="edit"){$("edit").classList.remove("show");return}if(!b)return;
+  if(b.dataset.ew){eWho=b.dataset.ew;segs()}else if(b.dataset.er!==undefined){eRep=b.dataset.er;segs()}});
+$("eCancel").onclick=()=>$("edit").classList.remove("show");
+$("eSave").onclick=()=>{const v=$("eT").value.trim();if(!v){$("eT").focus();return}
+  const old=cur?L.tasks[cur]:{done:false};const t=Object.assign({},old,{title:v,who:eWho,due:$("eDue").value,cat:$("eCat").value,rep:eRep,note:$("eNote").value,by:L.me,ts:Date.now()});delete t.sample;
+  if(t.rep&&!t.due)t.due=today();
+  putTask(cur||uid(),t);if(!cur)$("addT").value="";$("edit").classList.remove("show");toast(cur?"保存しました":"追加しました")};
+$("eDel").onclick=()=>{if($("eDel").dataset.sure){delTask(cur);$("edit").classList.remove("show");$("eDel").dataset.sure="";$("eDel").textContent="削除";toast("削除しました")}
+  else{$("eDel").dataset.sure="1";$("eDel").textContent="もう一度押すと削除";setTimeout(()=>{$("eDel").dataset.sure="";$("eDel").textContent="削除"},3000)}};
+
+// settings
+let sMe=L.me;
+function shareLink(me){return location.origin+location.pathname+`#db=${encodeURIComponent(L.db)}&room=${L.room}&me=${me}`}
+function renderSet(){$("meSeg").innerHTML=["a","b"].map(w=>`<button type="button" data-me="${w}" aria-pressed="${sMe===w}">${esc(w==="a"?$("nA").value||"1人目":$("nB").value||"2人目")}</button>`).join("");
+  const other=sMe==="a"?"b":"a";
+  $("shareBox").innerHTML=shared()?`<div class="lb" style="font-weight:700;margin-bottom:6px">共有中 ✓</div>
+   <p class="note">相手にこのリンクを送ると、同じタスクを一緒に編集できます。リンクを知っている人は誰でも編集できるので、送り先に注意してください。</p>
+   <div class="acts"><a class="btn line" href="https://line.me/R/share?text=${encodeURIComponent("ふたりのタスク（共有リンク）\n"+shareLink(other))}">LINEで送る</a><button class="btn ghost" id="cpLink">リンクをコピー</button></div>
+   <p class="note" style="margin-top:12px">データベース：<code>${esc(L.db)}</code><br>ルーム：<code>${esc(L.room)}</code></p><button class="lnk" id="unshare">共有をやめて、この端末だけで使う</button>`
+  :`<div class="lb" style="font-weight:700;margin-bottom:6px">共有の設定（最初に1回だけ）</div>
+   <p class="note">Firebase（Googleの無料サービス）で作ったデータベースのURLを貼り付けてください。作り方はマニュアルの「共有の準備」を見てください。</p>
+   <div class="f"><input id="dbUrl" placeholder="https://xxxx-default-rtdb.asia-southeast1.firebasedatabase.app" inputmode="url"></div>
+   <button class="btn" id="mkRoom" style="width:100%">共有を始める</button><p class="note" id="mkMsg"></p>`}
+$("openSet").onclick=()=>{$("nA").value=L.meta.a;$("nB").value=L.meta.b;sMe=L.me;renderSet();$("set").classList.add("show")};
+$("set").addEventListener("input",e=>{if(e.target.id==="nA"||e.target.id==="nB")renderSet()});
+$("set").addEventListener("click",async e=>{if(e.target.id==="set"){$("set").classList.remove("show");return}
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.me){sMe=b.dataset.me;renderSet()}
+  else if(b.id==="cpLink"){const l=shareLink(sMe==="a"?"b":"a");navigator.clipboard.writeText(l).then(()=>toast("コピーしました"),()=>prompt?.call(window,"コピーしてください",l))}
+  else if(b.id==="unshare"){if(es)es.close();L.db="";L.room="";L.queue=[];saveL();history.replaceState(null,"",location.pathname);setSync("local");renderSet();toast("この端末だけで使います")}
+  else if(b.id==="mkRoom"){let u=$("dbUrl").value.trim().replace(/\/+$/,"");if(!/^https:\/\/[\w.-]+\.(firebaseio\.com|firebasedatabase\.app)$/.test(u)){$("mkMsg").textContent="URLの形が違います。https://〜.firebasedatabase.app の形で貼り付けてください。";return}
+    $("mkMsg").textContent="接続を確認しています…";L.db=u.replace(/^https:\/\//,"");L.room=rkey();
+    try{const local=Object.fromEntries(Object.entries(L.tasks).filter(([,t])=>!t.sample));
+      const r=await fetch(base()+".json",{method:"PUT",body:JSON.stringify({meta:{a:$("nA").value||L.meta.a,b:$("nB").value||L.meta.b},tasks:local})});
+      if(!r.ok)throw new Error(r.status===401||r.status===403?"ルールで拒否されました。マニュアルのルールを貼り付けて「公開」したか確認してください。":"HTTP "+r.status);
+      L.tasks=local;L.me=sMe;saveL();connect();renderSet();toast("共有を始めました")}
+    catch(err){L.db="";L.room="";saveL();$("mkMsg").textContent="接続できませんでした："+err.message}}
+});
+$("setClose").onclick=()=>$("set").classList.remove("show");
+$("setSave").onclick=()=>{const a=$("nA").value.trim()||"1人目",b=$("nB").value.trim()||"2人目";L.me=sMe;addWho=sMe;
+  if(a!==L.meta.a||b!==L.meta.b){L.meta={a,b};push({m:"PATCH",p:"/meta",d:L.meta})}saveL();render();$("set").classList.remove("show");toast("保存しました")};
+
+render();connect();flush();
+}
+</script>
+</body>
+</html>
