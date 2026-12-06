@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>内見チェックシート</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 現場で片手で使う道具。迷わず押せて、あとで比べられる
+   IDEA: 不動産屋の物件チラシ（黄色の帯・太い見出し）をそのまま手帳にしたもの
+   PICTURE: 進捗バー付きの物件タブと、◯△×で埋めていくチェック表そのもの
+   COLOUR/TYPE: 黄 #f5b800 の帯＋墨 #1d232b、判定は緑・黄・赤。Zen Kaku Gothic New
+   LAYOUT: 上に固定タブ、1カラムの項目リスト、最後に比較と共有 */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#14181d);--card:light-dark(#fff,#1d232b);--ink:light-dark(#1d232b,#eef0f2);--sub:light-dark(#66707c,#a3acb7);--line:light-dark(#e6e2d8,#2c343e);--y:#f5b800;--yink:#1d232b;--ok:light-dark(#dff5e6,#173b26);--okb:#1f9d55;--wn:light-dark(#fff1c4,#3d3312);--wnb:#c98a00;--ng:light-dark(#fde0e0,#43191b);--ngb:#d33a3a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--y);color:var(--yink);padding:14px max(4vw,14px) 0;position:sticky;top:0;z-index:5;box-shadow:0 2px 0 #0002}
+header h1{margin:0;font-size:22px;font-weight:900;line-height:1.2}
+header p{margin:2px 0 10px;font-size:13px;opacity:.8}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:0}
+.tab{flex:none;border:0;background:#fff8;color:var(--yink);padding:9px 14px 10px;border-radius:10px 10px 0 0;font-weight:700;font-size:14px;min-height:44px;cursor:pointer;text-align:left}
+.tab small{display:block;font-size:11px;font-weight:500}
+.tab[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{max-width:760px;margin:0 auto;padding:14px max(4vw,14px) 90px}
+</style>
+<header>
+  <h1>内見チェックシート</h1>
+  <p>◯△×をタップ。入力内容はこの端末に自動保存されます</p>
+  <div class="tabs" id="tabs" role="tablist"></div>
+</header>
+
+<style>
+.facts{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.facts h2{margin:0 0 4px;font-size:24px;line-height:1.2}
+.facts .meta{color:var(--sub);font-size:14px}
+.facts a{color:inherit;font-size:13px}
+.prog{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:10px 0 4px}
+.prog i{display:block;height:100%;background:var(--y);transition:width .3s}
+.cnt{display:flex;gap:12px;font-size:13px;color:var(--sub);flex-wrap:wrap}
+.sec{margin:20px 0 8px;font-size:17px;font-weight:900;display:flex;align-items:center;gap:8px}
+.sec::before{content:"";width:6px;height:20px;background:var(--y);border-radius:2px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.item.o{background:var(--ok)}.item.s{background:var(--wn)}.item.x{background:var(--ng)}
+.row{display:flex;gap:10px;align-items:center}
+.q{flex:1;font-weight:700;font-size:15px;line-height:1.4}
+.q small{display:block;font-weight:500;color:var(--sub);font-size:13px}
+.q .must{font-size:11px;background:var(--ngb);color:#fff;border-radius:4px;padding:1px 5px;margin-right:4px;vertical-align:2px}
+.btns{display:flex;gap:4px;flex:none}
+.b{width:44px;height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);font-size:19px;font-weight:900;cursor:pointer}
+.b.on.o{background:var(--okb);border-color:var(--okb);color:#fff}
+.b.on.s{background:var(--wnb);border-color:var(--wnb);color:#fff}
+.b.on.x{background:var(--ngb);border-color:var(--ngb);color:#fff}
+.note{width:100%;margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);font-size:16px;display:none}
+.item.open .note,.note.has{display:block}
+.mbtn{background:none;border:0;color:var(--sub);font-size:12px;padding:4px 0 0;cursor:pointer;min-height:28px}
+</style>
+<main id="view"></main>
+
+<style>
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.meas{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;gap:6px 8px;align-items:center;font-size:14px}
+.meas input,.num{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);font-size:16px;text-align:right}
+.stars{display:flex;gap:4px}
+.star{width:48px;height:48px;border:0;background:none;font-size:34px;line-height:1;cursor:pointer;color:var(--line)}
+.star.on{color:var(--y)}
+textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);font-size:16px}
+.ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin-top:8px}
+.ph div{position:relative}.ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
+.ph button{position:absolute;top:3px;right:3px;width:28px;height:28px;border-radius:50%;border:0;background:#000a;color:#fff;cursor:pointer}
+.up{display:inline-flex;align-items:center;gap:6px;background:var(--y);color:var(--yink);font-weight:700;padding:10px 16px;border-radius:10px;cursor:pointer;min-height:44px}
+.up input{display:none}
+.warn{font-size:12px;color:var(--ngb)}
+</style>
+
+<style>
+table.cmp{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;font-size:14px}
+.cmp th,.cmp td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.cmp thead th{background:var(--y);color:var(--yink)}
+.cmp td.n{text-align:center;white-space:nowrap}
+.act{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.btn{border:0;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:700;cursor:pointer;background:var(--ink);color:var(--bg)}
+.btn.ghost{background:none;border:2px solid var(--line);color:var(--ink)}
+#out{min-height:220px;font-size:14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+.dlg{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:20px;z-index:9}
+.dlg.show{display:flex}
+.dlg div{background:var(--card);border-radius:14px;padding:18px;max-width:340px}
+@media(max-width:600px){.cmp{font-size:13px}.cmp th,.cmp td{padding:7px 6px}}
+</style>
+<div class="toast" id="toast"></div>
+<div class="dlg" id="dlg"><div><p id="dlgT" style="margin-top:0"></p><div class="act"><button class="btn" id="dlgY">リセットする</button><button class="btn ghost" id="dlgN">やめる</button></div></div></div>
+
+<script>
+{
+const P=[
+ {id:"dia",name:"ダイアパレス久留米",room:"402号室",short:"ダイア",url:"https://www.ekimae-r-e.co.jp/articles/room/40203/2000458155",
+  meta:"西鉄久留米 徒歩4分｜SRC 4階・南｜2LDK 59.4㎡（LDK15帖）｜6.9万＋共益4千｜月々約7.5万｜初期約15.1万＋保険",todo:"光回線の有無を必ず確認"},
+ {id:"gran",name:"グランカーサ清蘭",room:"305号室",short:"グラン",url:"https://www.ekimae-r-e.co.jp/articles/room/40203/2000467756",
+  meta:"西鉄久留米 徒歩11分｜RC 3階・南｜2LDK 61.1㎡（LDK14畳）｜6.8万＋共益4千｜月々約7.4万｜初期約22万",todo:"光回線の有無・駅まで実際に歩いた時間"},
+ {id:"pat",name:"パティオ通町",room:"201号室",short:"パティオ",url:"https://www.ekimae-r-e.co.jp/articles/room/40203/2000025720",
+  meta:"西鉄久留米 徒歩7分｜RC 2階・南｜3DK 58.4㎡（DK9.8・和室2）｜4.8万＋共益3千｜月々約5.3万＋水道｜初期約16.8万",todo:"2人入居が可能か確認（チラシに記載なし）"}
+];
+const S=[
+ ["絶対条件の最終確認",[
+  ["net","光回線が使える","方式（光配線／VDSL／LAN）・回線の口がどの部屋か",1],
+  ["two","2人入居OK","同棲であることを伝えて確認",1],
+  ["gas","都市ガス","チラシで確認済み。ガスメーターでも念のため"],
+ ]],
+ ["音・防音（ゲーム用）",[
+  ["wall","隣の部屋の音","静かにして1分耳をすます／壁を軽くノック"],
+  ["up","上の階の足音","真下の部屋の天井側で確認"],
+  ["out","外の騒音","窓を閉めた状態で道路・線路の音"],
+  ["board","掲示板の注意書き","騒音トラブルの貼り紙がないか"],
+ ]],
+ ["ゲーム・作業環境",[
+  ["outlet","コンセントの数と位置","TV・PC・ゲーム機を置く壁に足りるか"],
+  ["tvport","テレビ・LAN端子の位置","配線したい部屋にあるか"],
+  ["signal","スマホの電波","各部屋で通話・速度を確認"],
+ ]],
+ ["水回り",[
+  ["press","水圧","キッチン・シャワーを出してみる"],
+  ["smell","排水の臭い","キッチン・洗面・浴室"],
+  ["wash","洗濯機置場","防水パンの有無・蛇口の高さ（寸法は下に記入）"],
+  ["dryer","乾燥機を置けるか","洗濯機の上の空間・専用コンセント"],
+  ["bath","浴室の状態","カビ・換気扇・追い焚き"],
+ ]],
+ ["部屋の中",[
+  ["sun","日当たり・明るさ","時間帯も意識して"],
+  ["mold","結露・カビの跡","窓枠・押入れ・北側の壁"],
+  ["store","収納の量","2人分の服・ゲーム・季節物が入るか"],
+  ["ac","エアコン","台数・年式・効き"],
+  ["dmg","傷・汚れ","入居前からある傷は写真を撮っておく"],
+  ["fridge","冷蔵庫・家具の置き場所","寸法は下に記入"],
+ ]],
+ ["共用部・周辺",[
+  ["trash","ゴミ置き場","24時間出せるか・清潔さ"],
+  ["bike","駐輪場・郵便受け・宅配BOX","荒れていないか"],
+  ["walk","駅までの道","実際に歩いた時間・夜の明るさ"],
+  ["gym","近くのジム・スーパー","徒歩何分か"],
+ ]],
+ ["その場で質問すること",[
+  ["free","フリーレントは付けられるか",""],
+  ["nego","家賃・礼金の交渉余地",""],
+  ["est","初期費用の正式な見積もり","仲介手数料・前家賃込みで"],
+  ["leave","退去時にかかる費用","クリーニング代・補修費"],
+  ["date","入居できる日",""],
+ ]],
+];
+const MEAS=[["washW","洗濯機置場 幅"],["washD","洗濯機置場 奥行"],["fridgeW","冷蔵庫置場 幅"],["winW","リビング窓 幅（カーテン）"],["winH","リビング窓 高さ"],["walkMin","駅まで実際の徒歩（分）"]];
+const ALL=S.flatMap(s=>s[1]);
+const KEY="naiken-v1";
+let st={};try{st=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+P.forEach(p=>{st[p.id]=Object.assign({c:{},n:{},m:{},score:0,memo:"",ph:[]},st[p.id]||{})});
+let cur="dia",saveFail=false;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st));saveFail=false}catch(e){saveFail=true}}
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),1600)}
+function counts(id){const c=st[id].c;let o=0,s=0,x=0;ALL.forEach(i=>{if(c[i[0]]=="o")o++;else if(c[i[0]]=="s")s++;else if(c[i[0]]=="x")x++});return{o,s,x,d:o+s+x}}
+
+function tabs(){
+  $("tabs").innerHTML=P.map(p=>{const k=counts(p.id);return `<button class="tab" role="tab" data-t="${p.id}" aria-selected="${cur==p.id}">${p.short}<small>${k.d}/${ALL.length}　★${st[p.id].score||"-"}</small></button>`}).join("")+
+  `<button class="tab" role="tab" data-t="cmp" aria-selected="${cur=="cmp"}">比較・共有<small>まとめ</small></button>`;
+}
+function itemHTML(p,[k,q,hint,must]){
+  const v=st[p.id].c[k]||"",n=st[p.id].n[k]||"";
+  return `<div class="item ${v}" data-k="${k}"><div class="row"><div class="q">${must?'<span class="must">必須</span>':""}${q}${hint?`<small>${hint}</small>`:""}</div>
+  <div class="btns">${[["o","◯"],["s","△"],["x","×"]].map(([c,l])=>`<button class="b ${c}${v==c?" on":""}" data-v="${c}" aria-label="${l}">${l}</button>`).join("")}</div></div>
+  <button class="mbtn" data-memo>${n?"メモ":"＋メモ"}</button><input class="note${n?" has":""}" data-note value="${esc(n)}" placeholder="気づいたことを入力"></div>`;
+}
+function propView(p){
+  const s=st[p.id],k=counts(p.id);
+  return `<div class="facts"><h2>${p.name} ${p.room}</h2><div class="meta">${p.meta}</div>
+  <div class="meta" style="color:var(--ngb);font-weight:700;margin-top:4px">最重要：${p.todo}</div>
+  <div class="prog"><i style="width:${k.d/ALL.length*100}%"></i></div>
+  <div class="cnt"><span>チェック ${k.d}/${ALL.length}</span><span>◯ ${k.o}</span><span>△ ${k.s}</span><span>× ${k.x}</span><a href="${p.url}">物件ページ</a></div></div>
+  ${S.map(([t,items])=>`<div class="sec">${t}</div>${items.map(i=>itemHTML(p,i)).join("")}`).join("")}
+  <div class="sec">採寸（cm）</div><div class="box"><div class="meas">${MEAS.map(([k,l])=>`<span>${l}</span><span></span><input class="num" inputmode="decimal" data-m="${k}" value="${esc(s.m[k]||"")}" placeholder="—">`).join("")}</div></div>
+  <div class="sec">総合評価・感想</div><div class="box"><div class="stars">${[1,2,3,4,5].map(n=>`<button class="star${s.score>=n?" on":""}" data-star="${n}" aria-label="${n}点">★</button>`).join("")}</div>
+  <textarea data-memoall placeholder="良かった点・気になった点・2人の意見など">${esc(s.memo)}</textarea></div>
+  <div class="sec">写真</div><div class="box"><label class="up">＋写真を追加<input type="file" accept="image/*" multiple data-ph></label>
+  <div class="ph">${s.ph.map((u,i)=>`<div><img src="${u}" alt="写真${i+1}"><button data-del="${i}" aria-label="削除">×</button></div>`).join("")}</div>
+  ${saveFail?'<p class="warn">端末の保存容量がいっぱいです。写真はこの画面を閉じると消えます。</p>':""}</div>`;
+}
+function summary(){
+  let t="【内見チェック結果】\n";
+  P.forEach(p=>{const s=st[p.id],k=counts(p.id);
+    t+=`\n■${p.name} ${p.room}　評価：${s.score?"★".repeat(s.score):"未"}\n◯${k.o} △${k.s} ×${k.x}（${k.d}/${ALL.length}項目）\n`;
+    const bad=ALL.filter(i=>["s","x"].includes(s.c[i[0]]));
+    if(bad.length)t+="気になる点："+bad.map(i=>`${s.c[i[0]]=="x"?"×":"△"}${i[1]}${s.n[i[0]]?"（"+s.n[i[0]]+"）":""}`).join("／")+"\n";
+    const good=ALL.filter(i=>!["s","x"].includes(s.c[i[0]])&&s.n[i[0]]);
+    if(good.length)t+="メモ："+good.map(i=>`${i[1]}（${s.n[i[0]]}）`).join("／")+"\n";
+    const m=MEAS.filter(([k])=>s.m[k]);if(m.length)t+="採寸："+m.map(([k,l])=>`${l} ${s.m[k]}`).join("、")+"\n";
+    if(s.memo)t+="感想："+s.memo+"\n";
+  });
+  return t;
+}
+function cmpView(){
+  const rows=[["評価",p=>st[p.id].score?"★".repeat(st[p.id].score):"—"],["◯",p=>counts(p.id).o],["△",p=>counts(p.id).s],["×",p=>counts(p.id).x],
+   ...S[0][1].map(i=>[i[1],p=>({o:"◯",s:"△",x:"×"})[st[p.id].c[i[0]]]||"—"]),["実際の徒歩",p=>st[p.id].m.walkMin?st[p.id].m.walkMin+"分":"—"]];
+  return `<div class="facts"><h2>比較・共有</h2><div class="meta">3件の結果を並べて比べられます。下のテキストはLINEなどに貼り付けて共有できます。</div></div>
+  <table class="cmp"><thead><tr><th></th>${P.map(p=>`<th>${p.short}</th>`).join("")}</tr></thead><tbody>
+  ${rows.map(([l,f])=>`<tr><th>${l}</th>${P.map(p=>`<td class="n">${esc(f(p))}</td>`).join("")}</tr>`).join("")}</tbody></table>
+  <div class="sec">共有用テキスト</div><textarea id="out" readonly>${esc(summary())}</textarea>
+  <div class="act"><a class="btn" style="background:#06c755;color:#fff;text-decoration:none;display:inline-flex;align-items:center" href="https://line.me/R/share?text=${encodeURIComponent(summary())}">LINEで送る</a><button class="btn" id="copy">テキストをコピー</button><button class="btn ghost" id="reset">全てリセット</button></div>`;
+}
+function render(){tabs();const p=P.find(x=>x.id==cur);$("view").innerHTML=p?propView(p):cmpView()}
+function softUpdate(){tabs();const p=P.find(x=>x.id==cur);if(!p)return;const k=counts(p.id);
+  document.querySelector(".prog i").style.width=k.d/ALL.length*100+"%";
+  document.querySelector(".cnt").firstElementChild.textContent=`チェック ${k.d}/${ALL.length}`;
+  const sp=document.querySelectorAll(".cnt span");sp[1].textContent="◯ "+k.o;sp[2].textContent="△ "+k.s;sp[3].textContent="× "+k.x}
+
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b)return;cur=b.dataset.t;render();window.scrollTo(0,0)});
+$("view").addEventListener("click",e=>{
+  const p=P.find(x=>x.id==cur);
+  const b=e.target.closest(".b");
+  if(b&&p){const it=b.closest(".item"),k=it.dataset.k,v=b.dataset.v;const now=st[p.id].c[k]==v?"":v;
+    if(now)st[p.id].c[k]=now;else delete st[p.id].c[k];save();
+    it.className="item "+now+(it.classList.contains("open")?" open":"");
+    it.querySelectorAll(".b").forEach(x=>x.classList.toggle("on",x.dataset.v==now));softUpdate();return}
+  if(e.target.closest("[data-memo]")){const it=e.target.closest(".item");it.classList.toggle("open");it.querySelector(".note").focus();return}
+  const s=e.target.closest("[data-star]");if(s&&p){const n=+s.dataset.star;st[p.id].score=st[p.id].score==n?0:n;save();
+    document.querySelectorAll(".star").forEach(x=>x.classList.toggle("on",st[p.id].score>=+x.dataset.star));tabs();return}
+  const d=e.target.closest("[data-del]");if(d&&p){st[p.id].ph.splice(+d.dataset.del,1);save();render();return}
+  if(e.target.id=="copy"){const t=$("out");navigator.clipboard.writeText(t.value).then(()=>toast("コピーしました"),()=>{t.focus();t.select();toast("長押しでコピーしてください")});return}
+  if(e.target.id=="reset"){$("dlgT").textContent="3件すべてのチェック・メモ・写真を消します。よろしいですか？";$("dlg").classList.add("show")}
+});
+$("view").addEventListener("input",e=>{const p=P.find(x=>x.id==cur);if(!p)return;const t=e.target;
+  if(t.matches("[data-note]")){const k=t.closest(".item").dataset.k;if(t.value)st[p.id].n[k]=t.value;else delete st[p.id].n[k];t.classList.toggle("has",!!t.value);t.previousElementSibling.textContent=t.value?"メモ":"＋メモ"}
+  else if(t.matches("[data-m]"))st[p.id].m[t.dataset.m]=t.value;
+  else if(t.matches("[data-memoall]"))st[p.id].memo=t.value;
+  save()});
+$("view").addEventListener("change",e=>{const p=P.find(x=>x.id==cur);if(!p||!e.target.matches("[data-ph]"))return;
+  const files=[...e.target.files];let left=files.length;
+  files.forEach(f=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,720/Math.max(im.width,im.height));
+    const c=document.createElement("canvas");c.width=im.width*sc;c.height=im.height*sc;c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+    st[p.id].ph.push(c.toDataURL("image/jpeg",.6));if(--left==0){save();render();toast("写真を追加しました")}};im.onerror=()=>{if(--left==0){save();render()}};im.src=r.result};r.readAsDataURL(f)})});
+$("dlgN").onclick=()=>$("dlg").classList.remove("show");
+$("dlgY").onclick=()=>{P.forEach(p=>st[p.id]={c:{},n:{},m:{},score:0,memo:"",ph:[]});save();$("dlg").classList.remove("show");render();toast("リセットしました")};
+render();
+}
+</script>
+</body>
+</html>
