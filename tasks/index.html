@@ -152,7 +152,9 @@ L=Object.assign({tasks:{},meta:{a:"IKEJUM",b:"彼女"},me:"a",db:"",room:"",queu
 const saveL=()=>{try{localStorage.setItem(LS,JSON.stringify(L))}catch(e){}};
 // 共有リンク（#db=...&room=...）で開いたら設定を取り込む
 (()=>{const h=new URLSearchParams(location.hash.slice(1));const db=h.get("db"),room=h.get("room");
-  if(db&&room&&(db!==L.db||room!==L.room)){L.db=db;L.room=room;L.tasks={};L.queue=[];L.sampled=true;L.me=h.get("me")||"b";saveL();setTimeout(()=>toast("共有タスクに参加しました"),300)}})();
+  const okDb=db&&/^(https:\/\/)?[\w-]+(\.[\w-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/.test(db),okRoom=room&&/^[a-z0-9]{16,64}$/.test(room);
+  if(db&&room&&!(okDb&&okRoom)){setTimeout(()=>toast("共有リンクの形式が正しくないため無視しました"),300);return}
+  if(db&&room&&(db!==L.db||room!==L.room)){L.db=db;L.room=room;L.tasks={};L.queue=[];L.sampled=true;L.me=h.get("me")==="a"?"a":"b";saveL();setTimeout(()=>toast("共有タスクに参加しました"),300)}})();
 if(!L.sampled&&!L.room&&!Object.keys(L.tasks).length){ // 初回だけサンプル
   const t=today();[["ダイアパレスの光回線を管理会社に確認","both",t,"引っ越し"],["初期費用の正式な見積もりをもらう","a",addDays(t,1),"引っ越し"],["トイレットペーパー・洗剤","b","","買い物"],["燃えるごみ出し","a",addDays(t,2),"家事","w"],["家賃の振込","both",addDays(t,20),"お金","m"]]
    .forEach(([title,who,due,cat,rep],i)=>{const id="s"+i;L.tasks[id]={title,who,due,cat,rep:rep||"",note:"",done:false,sample:true,by:"a",ts:Date.now()-i}});
