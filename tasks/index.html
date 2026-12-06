@@ -44,7 +44,7 @@ header h1{margin:0;font-size:22px;font-weight:900;flex:1;line-height:1.2}
 <header>
   <div class="top"><h1>ふたりのタスク</h1><span class="sync" id="sync">この端末のみ</span><button class="gear" id="openSet" aria-label="設定">⚙</button></div>
   <div class="stats" id="stats"></div>
-  <div class="vsw" role="tablist"><button data-view="tasks" aria-pressed="true">タスク</button><button data-view="money" aria-pressed="false">お金</button></div>
+  <div class="vsw" role="tablist"><button data-view="tasks" aria-pressed="true">タスク</button><button data-view="cal" aria-pressed="false">カレンダー</button><button data-view="money" aria-pressed="false">お金</button></div>
 </header>
 <div class="chips" id="who"></div>
 <div class="chips" id="cats"></div>
@@ -140,7 +140,7 @@ code{font-size:12px;overflow-wrap:anywhere;background:var(--bg);padding:2px 4px;
 </div></div>
 <style>
 #money{max-width:760px;margin:0 auto;padding:12px max(4vw,14px) calc(40px + env(safe-area-inset-bottom));display:none}
-body.mv #money{display:block}body.mv #list,body.mv .add,body.mv #who,body.mv #cats{display:none}
+body.mv #money,body.cv #cal{display:block}body.mv #list,body.mv .add,body.mv #who,body.mv #cats,body.cv #list,body.cv .add,body.cv #who,body.cv #cats{display:none}
 .sum{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
 .sum h3{margin:0 0 2px;font-size:14px;color:var(--sub)}
 .big{font-size:clamp(28px,8vw,38px);font-weight:900;line-height:1.15;white-space:nowrap}
@@ -165,6 +165,30 @@ body.mv #money{display:block}body.mv #list,body.mv .add,body.mv #who,body.mv #ca
 .madd{border:2px dashed var(--line);background:none;border-radius:12px;width:100%;min-height:44px;color:var(--sub);font-weight:700;font-size:14px}
 .sp{width:12px;flex:none}
 </style>
+<style>
+#cal{max-width:760px;margin:0 auto;padding:12px max(4vw,14px) calc(40px + env(safe-area-inset-bottom));display:none}
+.cnav{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.cnav h3{flex:1;margin:0;font-size:20px;text-align:center}
+.cnav button{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-size:18px}
+.cnav .td{width:auto;padding:0 12px;font-size:14px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.dow{text-align:center;font-size:12px;font-weight:700;color:var(--sub);padding:4px 0}
+.dow:first-child,.cell.sun .dn{color:var(--red)}.dow:last-child,.cell.sat .dn{color:var(--a)}
+.cell{min-height:58px;border:0;border-radius:10px;background:var(--card);padding:4px 3px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.cell.out{opacity:.35}.cell.today{outline:2px solid var(--both)}.cell.sel{background:var(--band);color:#fff}.cell.sel .dn{color:#fff}
+.dn{font-size:14px;font-weight:700;line-height:1.2}
+.dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;max-width:100%}
+.dots i{width:7px;height:7px;border-radius:50%}
+.dots b{font-size:10px;line-height:7px;color:inherit;font-weight:700}
+.yen{font-size:9.5px;font-weight:700;color:var(--red);white-space:nowrap;overflow:hidden;max-width:100%}
+.cell.sel .yen{color:#fecaca}
+.dayh{margin:18px 0 8px;font-size:17px;font-weight:900;display:flex;gap:8px;align-items:baseline}
+.dayh span{font-size:13px;color:var(--sub);font-weight:500}
+.lg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin-top:8px}
+.lg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+@media(max-width:360px){.cell{min-height:50px}.yen{display:none}}
+</style>
+<section id="cal"></section>
 <section id="money"></section>
 <div class="sheet" id="medit"><div class="pane">
   <h2 id="mH">お金の項目</h2>
@@ -190,7 +214,7 @@ body.mv #money{display:block}body.mv #list,body.mv .add,body.mv #who,body.mv #ca
 const $=id=>document.getElementById(id);
 const esc=t=>String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LS="futari-tasks-v1";
-const CATS=["家事","買い物","引っ越し","予定","お金","その他"];
+const CATS=["引っ越し","お金","手続き","会社","予定","家事","買い物","その他"];
 const REPS=[["","なし"],["d","毎日"],["w","毎週"],["m","毎月"]];
 const pad=n=>String(n).padStart(2,"0");
 const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -287,7 +311,7 @@ function render(){
   if(all.some(([,t])=>t.sample))h+=`<div class="sample">※最初に入っているのはサンプルです <button class="lnk" id="clrSample">サンプルを消す</button></div>`;
   $("list").innerHTML=h;
   const w=$("addWho");w.textContent=nm(addWho);w.style.background=col(addWho);
-  renderMoney();
+  renderMoney();renderCal();
   $("addDue").innerHTML=[["","期限なし"],[today(),"今日"],[addDays(today(),1),"明日"],[addDays(today(),7),"1週間後"]].map(([v,l])=>`<button type="button" data-due="${v}" aria-pressed="${addDueSel===v}">${l}</button>`).join("")+`<button type="button" id="moreAdd">詳しく入力…</button>`;
 }
 
@@ -313,10 +337,11 @@ let cur=null,eWho="both",eRep="";
 function segs(){$("eWho").innerHTML=["a","b","both"].map(w=>`<button type="button" data-ew="${w}" aria-pressed="${eWho===w}">${esc(nm(w))}</button>`).join("");
   $("eRep").innerHTML=REPS.map(([v,l])=>`<button type="button" data-er="${v}" aria-pressed="${eRep===v}">${l}</button>`).join("")}
 $("eCat").innerHTML=`<option value="">なし</option>`+CATS.map(c=>`<option>${c}</option>`).join("");
-function openEdit(id,title){cur=id;const t=id?L.tasks[id]:{title:title||"",who:addWho,due:addDueSel,cat:fCat,rep:"",note:""};
+function openEdit(id,title,due){cur=id;const t=id?L.tasks[id]:{title:title||"",who:addWho,due:due!==undefined?due:addDueSel,cat:fCat,rep:"",note:""};
   $("eH").textContent=id?"タスクを編集":"タスクを追加";$("eT").value=t.title;$("eDue").value=t.due||"";$("eCat").value=t.cat||"";$("eNote").value=t.note||"";
   eWho=t.who;eRep=t.rep||"";segs();$("eDel").style.display=id?"":"none";
   $("eInfo").textContent=id&&t.ts?`最終更新：${nm(t.by)}・${new Date(t.ts).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}`:"";
+  const u=(t.note||"").match(/https:\/\/[^\s）)」]+/);if(u){const a=document.createElement("a");a.href=u[0];a.textContent="リンクを開く";a.target="_blank";a.rel="noopener";a.style.cssText="display:inline-block;margin-left:8px;color:var(--a);font-weight:700";$("eInfo").appendChild(a)}
   $("edit").classList.add("show");if(!id)setTimeout(()=>$("eT").focus(),50)}
 $("edit").addEventListener("click",e=>{const b=e.target.closest("button");if(e.target.id==="edit"){$("edit").classList.remove("show");return}if(!b)return;
   if(b.dataset.ew){eWho=b.dataset.ew;segs()}else if(b.dataset.er!==undefined){eRep=b.dataset.er;segs()}});
@@ -361,20 +386,20 @@ $("setSave").onclick=()=>{const a=$("nA").value.trim()||"1人目",b=$("nB").valu
   if(a!==L.meta.a||b!==L.meta.b){L.meta={a,b};push({m:"PATCH",p:"/meta",d:L.meta})}saveL();render();$("set").classList.remove("show");toast("保存しました")};
 
 // ---- money ----
-const KINDS=[["init","入居時の初期費用"],["move","引っ越し・家具家電"],["option","任意オプション"],["monthly","毎月の支払い"],["yearly","定期的な支払い"],["exit","退去時の費用（参考）"],["fund","準備できているお金"]];
+const KINDS=[["init","入居時の初期費用"],["leave","今の住まいの退去費用"],["move","引っ越し・家具家電"],["option","任意オプション"],["monthly","毎月の支払い"],["yearly","定期的な支払い"],["exit","将来の退去時の費用（参考）"],["income","もらえる見込みのお金"],["fund","準備できているお金"]];
 const KN=Object.fromEntries(KINDS);
 const yen=n=>Math.round(+n||0).toLocaleString("ja-JP")+"円";
 let view="tasks";
 function mAll(){return Object.entries(L.tasks).filter(([,t])=>t.t==="money")}
 function renderMoney(){
-  document.body.classList.toggle("mv",view==="money");
+  document.body.classList.toggle("mv",view==="money");document.body.classList.toggle("cv",view==="cal");
   document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===view));
   if(view!=="money")return;
   const it=mAll(),by=k=>it.filter(([,m])=>m.kind===k).sort((x,y)=>(x[1].due||"9999").localeCompare(y[1].due||"9999")||(x[1].ord||0)-(y[1].ord||0));
   const sum=(a,f=()=>true)=>a.filter(([,m])=>f(m)).reduce((s,[,m])=>s+(+m.amount||0),0);
-  const need=[...by("init"),...by("move"),...by("option").filter(([,m])=>m.inc)];
+  const need=[...by("init"),...by("leave"),...by("move"),...by("option").filter(([,m])=>m.inc)];
   const firm=sum(need,m=>!m.tbd),tbd=sum(need,m=>m.tbd),total=firm+tbd,paid=sum(need,m=>m.status==="paid");
-  const remain=total-paid,fund=sum(by("fund")),gap=fund-remain;
+  const remain=total-paid,fund=sum(by("fund")),gap=fund-remain,inc=sum(by("income")),incGot=sum(by("income"),m=>m.status==="paid");
   const share=w=>need.filter(([,m])=>m.status!=="paid").reduce((s,[,m])=>s+(m.who===w?+m.amount:m.who==="both"?m.amount/2:0),0);
   const next=need.filter(([,m])=>m.status!=="paid"&&m.due).sort((x,y)=>x[1].due.localeCompare(y[1].due))[0];
   const nextSum=next?sum(need,m=>m.status!=="paid"&&m.due===next[1].due):0;
@@ -386,6 +411,7 @@ function renderMoney(){
    <span>└ ${esc(L.meta.a)}の分</span><b>${yen(share("a"))}</b><span>└ ${esc(L.meta.b)}の分</span><b>${yen(share("b"))}</b>
    <span>準備できているお金</span><b>${yen(fund)}</b></div>
    <div class="gap ${gap<0?"ng":"ok"}">${gap<0?`あと ${yen(-gap)} 足りません`:`準備OK（${yen(gap)} 余裕あり）`}</div>
+   ${inc||by("income").length?`<p class="note" style="margin:10px 0 0">もらえる見込みのお金：${yen(inc)}${incGot?`（受取済み ${yen(incGot)}）`:""}${gap<0&&inc?`。全部もらえた場合は ${gap+inc>=0?`${yen(gap+inc)} の余裕`:`あと ${yen(-(gap+inc))} 不足`}`:""}（入金は後になるものが多いので、支払いには間に合わない前提で準備）</p>`:""}
    ${next?`<p class="note" style="margin:10px 0 0">次の支払い：<b>${fmtDue(next[1].due)}</b> までに ${yen(nextSum)}</p>`:""}</div>
   <div class="sum"><h3>入居後、毎月かかるお金</h3><div class="big">${yen(mon)}<small>/月</small></div>
    <div class="kv"><span>ふたりで割ると</span><b>${yen(mon/2)}/人</b><span>定期的な支払いを月割りすると</span><b>＋${yen(yr)}/月</b><span>合計の目安</span><b>${yen(mon+yr)}/月</b></div></div>`;
@@ -396,7 +422,7 @@ function renderMoney(){
     h+=rows.map(([id,m])=>mrow(id,m,k)).join("")+`<button class="madd" data-madd="${k}">＋ 追加</button>`}
   $("money").innerHTML=h+`<p class="note" style="margin-top:18px">金額は見積もり時点の概算です。</p>`;
 }
-function mrow(id,m,k){const pay=["init","move","option"].includes(k);const off=k==="option"&&!m.inc;
+function mrow(id,m,k){const pay=["init","leave","move","option","income"].includes(k);const off=k==="option"&&!m.inc;
   const ctl=k==="option"?`<button class="sw${m.inc?" on":""}" data-minc="${esc(id)}" aria-label="付ける"><i></i></button>`
    :pay?`<button class="ck" data-mpaid="${esc(id)}" aria-label="${m.status==="paid"?"未払いに戻す":"支払済みにする"}"><i>${m.status==="paid"?"✓":""}</i></button>`:`<span class="sp"></span>`;
   return `<div class="mi${m.status==="paid"&&pay?" paid t done":""}${off?" off":""}" style="--c:${col(m.who)}">${ctl}
@@ -412,9 +438,9 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
 let mc=null,mWho="both",mSt="plan",mTbd=false;
 $("mK").innerHTML=KINDS.map(([k,l])=>`<option value="${k}">${l}</option>`).join("");
 function msegs(){$("mWho").innerHTML=["a","b","both"].map(w=>`<button type="button" data-mw="${w}" aria-pressed="${mWho===w}">${esc(nm(w))}</button>`).join("");
-  $("mSt").innerHTML=[["plan","未払い"],["paid","支払済み"]].map(([v,l])=>`<button type="button" data-ms="${v}" aria-pressed="${mSt===v}">${l}</button>`).join("");
+  $("mSt").innerHTML=($("mK").value==="income"?[["plan","まだ"],["paid","受け取った"]]:[["plan","未払い"],["paid","支払済み"]]).map(([v,l])=>`<button type="button" data-ms="${v}" aria-pressed="${mSt===v}">${l}</button>`).join("");
   $("mTbd").innerHTML=[[false,"確定"],[true,"未確定（要確認）"]].map(([v,l])=>`<button type="button" data-mt="${v}" aria-pressed="${mTbd===v}">${l}</button>`).join("");
-  const k=$("mK").value;$("mPerF").style.display=k==="yearly"?"":"none";$("mWhoL").textContent=k==="fund"?"誰のお金":"支払う人"}
+  const k=$("mK").value;$("mPerF").style.display=k==="yearly"?"":"none";$("mWhoL").textContent=k==="fund"||k==="income"?"誰のお金":"支払う人"}
 function openM(id,kind){mc=id;const m=id?L.tasks[id]:{title:"",amount:"",kind:kind||"init",who:"both",due:"",status:"plan",tbd:false,per:12,note:""};
   $("mH").textContent=id?"お金の項目を編集":"お金の項目を追加";$("mT").value=m.title;$("mA").value=m.amount===""?"":m.amount;$("mK").value=m.kind;$("mPer").value=String(m.per||12);
   $("mDue").value=m.due||"";$("mNote").value=m.note||"";mWho=m.who;mSt=m.status||"plan";mTbd=!!m.tbd;msegs();$("mDel").style.display=id?"":"none";$("medit").classList.add("show")}
@@ -429,6 +455,34 @@ $("mSave").onclick=()=>{const t=$("mT").value.trim();if(!t){$("mT").focus();retu
   $("medit").classList.remove("show");toast("保存しました")};
 $("mDel").onclick=()=>{const d=$("mDel");if(d.dataset.sure){delTask(mc);$("medit").classList.remove("show");d.dataset.sure="";d.textContent="削除";toast("削除しました")}
   else{d.dataset.sure="1";d.textContent="もう一度押すと削除";setTimeout(()=>{d.dataset.sure="";d.textContent="削除"},3000)}};
+
+// ---- calendar ----
+let cY=new Date().getFullYear(),cM=new Date().getMonth(),cSel=today();
+function renderCal(){if(view!=="cal")return;
+  const items={};const add=(d,o)=>{(items[d]=items[d]||[]).push(o)};
+  for(const [id,t] of Object.entries(L.tasks)){if(!t.due)continue;
+    if(t.t==="money"){if(["init","leave","move","income"].includes(t.kind)||(t.kind==="option"&&t.inc))add(t.due,{id,t,m:true})}else add(t.due,{id,t})}
+  const first=new Date(cY,cM,1),start=new Date(cY,cM,1-first.getDay());
+  let h=`<div class="cnav"><button id="cPrev" aria-label="前の月">‹</button><h3>${cY}年${cM+1}月</h3><button class="td" id="cToday">今日</button><button id="cNext" aria-label="次の月">›</button></div>
+   <div class="grid">${"日月火水木金土".split("").map(d=>`<div class="dow">${d}</div>`).join("")}`;
+  for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const ds=ymd(d);
+    if(i>=35&&d.getMonth()!==cM)break;
+    const its=items[ds]||[],open=its.filter(o=>!(o.m?o.t.status==="paid":o.t.done));
+    const money=open.filter(o=>o.m&&o.t.kind!=="income").reduce((s,o)=>s+(+o.t.amount||0),0);
+    const dots=open.filter(o=>!o.m).slice(0,4).map(o=>`<i style="background:${col(o.t.who)}"></i>`).join("")+(open.filter(o=>!o.m).length>4?"<b>+</b>":"");
+    h+=`<button class="cell${d.getMonth()!==cM?" out":""}${ds===today()?" today":""}${ds===cSel?" sel":""}${d.getDay()===0?" sun":d.getDay()===6?" sat":""}" data-day="${ds}"><span class="dn">${d.getDate()}</span><span class="dots">${dots}</span>${money?`<span class="yen">¥${money>=10000?Math.round(money/1000)/10+"万":money.toLocaleString()}</span>`:""}</button>`}
+  h+=`</div><div class="lg"><span><i style="background:var(--a)"></i>${esc(L.meta.a)}</span><span><i style="background:var(--b)"></i>${esc(L.meta.b)}</span><span><i style="background:var(--both)"></i>ふたり</span><span style="color:var(--red);font-weight:700">¥ 支払い</span></div>`;
+  const its=(items[cSel]||[]).sort((a,b)=>(a.m?1:0)-(b.m?1:0));const sd=parse(cSel);
+  h+=`<div class="dayh">${sd.getMonth()+1}月${sd.getDate()}日（${"日月火水木金土"[sd.getDay()]}）<span>${its.length}件</span></div>`;
+  h+=its.map(o=>o.m?mrow(o.id,o.t,o.t.kind):row(o.id,o.t)).join("")||`<p class="note">この日の予定・期限はありません。</p>`;
+  h+=`<button class="madd" id="cAdd" style="margin-top:6px">＋ この日にタスクを追加</button>`;
+  $("cal").innerHTML=h}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.day){cSel=b.dataset.day;const d=parse(cSel);if(d.getMonth()!==cM){cY=d.getFullYear();cM=d.getMonth()}renderCal()}
+  else if(b.id==="cPrev"||b.id==="cNext"){cM+=b.id==="cNext"?1:-1;if(cM<0){cM=11;cY--}if(cM>11){cM=0;cY++}renderCal()}
+  else if(b.id==="cToday"){const d=new Date();cY=d.getFullYear();cM=d.getMonth();cSel=today();renderCal()}
+  else if(b.id==="cAdd"){openEdit(null,"",cSel)}
+});
 
 // ---- import ----
 $("impF").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$("impT").value=r.result;$("impMsg").textContent="ファイルを読み込みました。「取り込む」を押してください。"};r.readAsText(f)};
