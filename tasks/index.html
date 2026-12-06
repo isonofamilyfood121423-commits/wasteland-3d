@@ -186,7 +186,7 @@ body.mv #money,body.cv #cal{display:block}body.mv #list,body.mv .add,body.mv #wh
 .dayh span{font-size:13px;color:var(--sub);font-weight:500}
 .lg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin-top:8px}
 .lg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
-@media(max-width:360px){.cell{min-height:50px}.yen{display:none}}
+@media(max-width:380px){.cell{min-height:54px;padding:4px 1px}.yen{font-size:8.5px;letter-spacing:-.3px}}
 </style>
 <section id="cal"></section>
 <section id="money"></section>
@@ -468,9 +468,9 @@ function renderCal(){if(view!=="cal")return;
   for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const ds=ymd(d);
     if(i>=35&&d.getMonth()!==cM)break;
     const its=items[ds]||[],open=its.filter(o=>!(o.m?o.t.status==="paid":o.t.done));
-    const money=open.filter(o=>o.m&&o.t.kind!=="income").reduce((s,o)=>s+(+o.t.amount||0),0);
+    const pays=open.filter(o=>o.m&&o.t.kind!=="income"),money=pays.reduce((s,o)=>s+(+o.t.amount||0),0),hasPay=pays.length>0;
     const dots=open.filter(o=>!o.m).slice(0,4).map(o=>`<i style="background:${col(o.t.who)}"></i>`).join("")+(open.filter(o=>!o.m).length>4?"<b>+</b>":"");
-    h+=`<button class="cell${d.getMonth()!==cM?" out":""}${ds===today()?" today":""}${ds===cSel?" sel":""}${d.getDay()===0?" sun":d.getDay()===6?" sat":""}" data-day="${ds}"><span class="dn">${d.getDate()}</span><span class="dots">${dots}</span>${money?`<span class="yen">¥${money>=10000?Math.round(money/1000)/10+"万":money.toLocaleString()}</span>`:""}</button>`}
+    h+=`<button class="cell${d.getMonth()!==cM?" out":""}${ds===today()?" today":""}${ds===cSel?" sel":""}${d.getDay()===0?" sun":d.getDay()===6?" sat":""}" data-day="${ds}"><span class="dn">${d.getDate()}</span><span class="dots">${dots}</span>${money?`<span class="yen">¥${money>=10000?Math.round(money/1000)/10+"万":money.toLocaleString()}</span>`:hasPay?`<span class="yen">¥未定</span>`:""}</button>`}
   h+=`</div><div class="lg"><span><i style="background:var(--a)"></i>${esc(L.meta.a)}</span><span><i style="background:var(--b)"></i>${esc(L.meta.b)}</span><span><i style="background:var(--both)"></i>ふたり</span><span style="color:var(--red);font-weight:700">¥ 支払い</span></div>`;
   const its=(items[cSel]||[]).sort((a,b)=>(a.m?1:0)-(b.m?1:0));const sd=parse(cSel);
   h+=`<div class="dayh">${sd.getMonth()+1}月${sd.getDate()}日（${"日月火水木金土"[sd.getDay()]}）<span>${its.length}件</span></div>`;
