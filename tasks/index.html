@@ -46,6 +46,17 @@ header h1{margin:0;font-size:22px;font-weight:900;flex:1;line-height:1.2}
   <div class="stats" id="stats"></div>
   <div class="vsw" role="tablist"><button data-view="tasks" aria-pressed="true">タスク</button><button data-view="cal" aria-pressed="false">カレンダー</button><button data-view="money" aria-pressed="false">お金</button></div>
 </header>
+<style>
+.srch{max-width:760px;margin:0 auto;padding:10px max(4vw,14px) 0;position:relative}
+.srch input{width:100%;height:46px;border:2px solid var(--line);border-radius:12px;padding:0 44px 0 40px;background:var(--card);font-size:16px}
+.srch::before{content:"🔍";position:absolute;left:calc(max(4vw,14px) + 12px);top:22px;font-size:15px;opacity:.6}
+.srch button{position:absolute;right:calc(max(4vw,14px) + 4px);top:13px;width:40px;height:40px;border:0;background:none;font-size:18px;color:var(--sub);display:none}
+.srch.on button{display:block}
+body.mv .srch,body.cv .srch{display:none}
+.srch input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+mark{background:light-dark(#fde68a,#78591a);color:inherit;border-radius:3px;padding:0 1px}
+</style>
+<div class="srch" id="srchBox"><input id="q" type="search" placeholder="タスク・メモ・お金を検索" enterkeyhint="search" autocomplete="off"><button id="qClr" aria-label="検索を消す">✕</button></div>
 <div class="chips" id="who"></div>
 <div class="chips" id="cats"></div>
 
@@ -290,7 +301,17 @@ function group(t){if(!t.due)return 5;const td=today();if(t.due<td)return 0;if(t.
 const GN=["期限切れ","今日","明日","1週間以内","それ以降","期限なし"];
 function row(id,t){const late=!t.done&&t.due&&t.due<today();
   return `<div class="t${t.done?" done":""}" style="--c:${col(t.who)}"><button class="ck" data-ck="${esc(id)}" aria-label="${t.done?"未完了に戻す":"完了"}"><i>${t.done?"✓":""}</i></button>
-  <button class="body" data-ed="${esc(id)}"><span class="ttl">${esc(t.title)}</span><span class="meta"><span>${esc(nm(t.who))}</span>${t.due?`<span class="${late?"late":""}">${fmtDue(t.due)}</span>`:""}${t.cat?`<span>${esc(t.cat)}</span>`:""}${t.rep?`<span>↻${REPS.find(r=>r[0]===t.rep)[1]}</span>`:""}${t.note?"<span>📝</span>":""}</span></button></div>`}
+  <button class="body" data-ed="${esc(id)}"><span class="ttl">${hl(t.title)}</span><span class="meta"><span>${esc(nm(t.who))}</span>${t.due?`<span class="${late?"late":""}">${fmtDue(t.due)}</span>`:""}${t.cat?`<span>${esc(t.cat)}</span>`:""}${t.rep?`<span>↻${REPS.find(r=>r[0]===t.rep)[1]}</span>`:""}${t.note?"<span>📝</span>":""}</span>${Q&&t.note&&!norm(t.title).includes(qWords()[0]||"\u0000")&&norm(t.note).includes(qWords()[0]||"\u0000")?`<span class="meta">メモ：${hl(t.note.slice(0,60))}${t.note.length>60?"…":""}</span>`:""}</button></div>`}
+let Q="";
+const norm=t=>String(t??"").normalize("NFKC").toLowerCase().replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+const qWords=()=>norm(Q).split(/\s+/).filter(Boolean);
+const hit=t=>{const w=qWords();if(!w.length)return true;const hay=norm([t.title,t.note,t.cat,nm(t.who),t.t==="money"?(KN[t.kind]||""):""].join(" "));return w.every(x=>hay.includes(x))};
+function hl(text){const w=qWords();let h=esc(text);if(!w.length)return h;
+  // 表記ゆれ（カタカナ/ひらがな・全角/半角）を吸収して一致位置に印を付ける
+  const src=String(text),n=norm(src);const marks=new Array(src.length).fill(false);
+  if(n.length===src.length)for(const x of w){let i=n.indexOf(x);while(i>=0){for(let k=i;k<i+x.length;k++)marks[k]=true;i=n.indexOf(x,i+x.length)}}
+  else return h;
+  let out="",on=false;for(let i=0;i<src.length;i++){if(marks[i]&&!on){out+="<mark>";on=true}if(!marks[i]&&on){out+="</mark>";on=false}out+=esc(src[i])}return out+(on?"</mark>":"")}
 function render(){
   document.title="ふたりのタスク";
   const all=Object.entries(L.tasks).filter(([,t])=>t.t!=="money");
@@ -300,14 +321,17 @@ function render(){
   $("stats").innerHTML=`<span><b>${open.length}</b>件 残り</span><span><b>${tod}</b>件 今日</span>${late?`<span style="color:#fecaca"><b>${late}</b>件 期限切れ</span>`:""}<span><b>${wk}</b>件 今週完了</span>`;
   $("who").innerHTML=[["all","すべて"],["a",L.meta.a],["b",L.meta.b],["both","ふたり"]].map(([k,l])=>`<button class="chip" data-who="${k}" aria-pressed="${fWho===k}">${k!=="all"?`<span class="dot" style="background:${col(k)}"></span>`:""}${esc(l)}</button>`).join("");
   $("cats").innerHTML=[["","全カテゴリ"],...CATS.map(c=>[c,c])].map(([k,l])=>`<button class="chip" data-cat="${k}" aria-pressed="${fCat===k}">${l}</button>`).join("");
-  const pass=([,t])=>(fWho==="all"||t.who===fWho||(fWho!=="both"&&t.who==="both"))&&(!fCat||t.cat===fCat);
+  const pass=([,t])=>hit(t)&&(fWho==="all"||t.who===fWho||(fWho!=="both"&&t.who==="both"))&&(!fCat||t.cat===fCat);
   const vis=open.filter(pass).sort((x,y)=>(x[1].due||"9999").localeCompare(y[1].due||"9999")||y[1].ts-x[1].ts);
   let h="";const g={};vis.forEach(e=>{const k=group(e[1]);(g[k]=g[k]||[]).push(e)});
   for(let k=0;k<6;k++)if(g[k])h+=`<div class="grp${k===0?" late":""}">${GN[k]}<span>${g[k].length}</span></div>`+g[k].map(([id,t])=>row(id,t)).join("");
-  if(!vis.length)h+=`<div class="empty">${open.length?"この条件のタスクはありません":"やることはありません 🎉<br>下の入力欄から追加できます"}</div>`;
+  if(Q)h=`<div class="grp">「${esc(Q)}」の検索結果</div>`+h;
+  if(!vis.length)h+=`<div class="empty">${Q?"一致する未完了のタスクはありません":open.length?"この条件のタスクはありません":"やることはありません 🎉<br>下の入力欄から追加できます"}</div>`;
   const done=all.filter(([,t])=>t.done).filter(pass).sort((x,y)=>(y[1].doneAt||0)-(x[1].doneAt||0));
-  if(done.length){h+=`<div class="donebar"><button class="lnk" id="tgDone">${showDone?"▼":"▶"} 完了したタスク（${done.length}）</button>${showDone?`<button class="lnk" id="clrDone">完了を削除</button>`:""}</div>`;
-    if(showDone)h+=done.map(([id,t])=>row(id,t)).join("")}
+  if(done.length){h+=`<div class="donebar"><button class="lnk" id="tgDone">${showDone||Q?"▼":"▶"} 完了したタスク（${done.length}）</button>${showDone?`<button class="lnk" id="clrDone">完了を削除</button>`:""}</div>`;
+    if(showDone||Q)h+=done.map(([id,t])=>row(id,t)).join("")}
+  if(Q){const mh=Object.entries(L.tasks).filter(([,t])=>t.t==="money"&&hit(t));
+    if(mh.length)h+=`<div class="grp">お金の項目<span>${mh.length}</span></div>`+mh.map(([id,m])=>mrow(id,m,m.kind)).join("")}
   if(all.some(([,t])=>t.sample))h+=`<div class="sample">※最初に入っているのはサンプルです <button class="lnk" id="clrSample">サンプルを消す</button></div>`;
   $("list").innerHTML=h;
   const w=$("addWho");w.textContent=nm(addWho);w.style.background=col(addWho);
@@ -328,6 +352,9 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
   else if(b.id==="clrSample"){Object.entries(L.tasks).filter(([,t])=>t.sample&&t.t!=="money").forEach(([id])=>delTask(id))}
   else if(b.id==="moreAdd"){openEdit(null,$("addT").value)}
 });
+$("q").addEventListener("input",()=>{Q=$("q").value.trim();$("srchBox").classList.toggle("on",!!$("q").value);render()});
+$("q").addEventListener("keydown",e=>{if(e.key==="Enter")$("q").blur()});
+$("qClr").onclick=()=>{$("q").value="";Q="";$("srchBox").classList.remove("on");render();$("q").focus()};
 $("addWho").onclick=()=>{addWho=addWho==="a"?"b":addWho==="b"?"both":"a";render()};
 $("addF").onsubmit=e=>{e.preventDefault();const v=$("addT").value.trim();if(!v){$("addT").focus();return}
   putTask(uid(),{title:v,who:addWho,due:addDueSel,cat:"",rep:"",note:"",done:false,by:L.me,ts:Date.now()});$("addT").value="";toast("追加しました")};
@@ -426,7 +453,7 @@ function mrow(id,m,k){const pay=["init","leave","move","option","income"].includ
   const ctl=k==="option"?`<button class="sw${m.inc?" on":""}" data-minc="${esc(id)}" aria-label="付ける"><i></i></button>`
    :pay?`<button class="ck" data-mpaid="${esc(id)}" aria-label="${m.status==="paid"?"未払いに戻す":"支払済みにする"}"><i>${m.status==="paid"?"✓":""}</i></button>`:`<span class="sp"></span>`;
   return `<div class="mi${m.status==="paid"&&pay?" paid t done":""}${off?" off":""}" style="--c:${col(m.who)}">${ctl}
-   <button class="body" data-med="${esc(id)}"><span class="ttl mt">${esc(m.title)}</span><span class="meta"><span>${esc(nm(m.who))}</span>${m.due&&pay?`<span>${fmtDue(m.due)}まで</span>`:""}${k==="yearly"?`<span>${m.per==24?"2年ごと":m.per==12?"1年ごと":m.per+"ヶ月ごと"}</span>`:""}${m.tbd?`<span class="tbd">未確定</span>`:""}${m.note?"<span>📝</span>":""}</span></button>
+   <button class="body" data-med="${esc(id)}"><span class="ttl mt">${hl(m.title)}</span><span class="meta"><span>${esc(nm(m.who))}</span>${m.due&&pay?`<span>${fmtDue(m.due)}まで</span>`:""}${k==="yearly"?`<span>${m.per==24?"2年ごと":m.per==12?"1年ごと":m.per+"ヶ月ごと"}</span>`:""}${m.tbd?`<span class="tbd">未確定</span>`:""}${m.note?"<span>📝</span>":""}</span></button>
    <span class="amt">${m.tbd&&!+m.amount?"未定":yen(m.amount)}</span></div>`}
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.view){view=b.dataset.view;render();scrollTo(0,0)}
