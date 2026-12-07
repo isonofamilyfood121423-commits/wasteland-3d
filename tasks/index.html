@@ -465,6 +465,8 @@ function renderSet(){$("meSeg").innerHTML=["a","b"].map(w=>`<button type="button
   $("shareBox").innerHTML=shared()?`<div class="lb" style="font-weight:700;margin-bottom:6px">共有中 ✓</div>
    <p class="note">相手にこのリンクを送ると、同じタスクを一緒に編集できます。リンクを知っている人は誰でも編集できるので、送り先に注意してください。</p>
    <div class="acts"><a class="btn line" href="https://line.me/R/share?text=${encodeURIComponent("ふたりのタスク（共有リンク）\n"+shareLink(other))}">LINEで送る</a><button class="btn ghost" id="cpLink">リンクをコピー</button></div>
+   <p class="note" style="margin-top:12px">自分のパソコンや別のスマホでも同じタスクを使うときは、こちらのリンクをその端末で開いてください（あなたとして参加します）。</p>
+   <div class="acts"><a class="btn line" href="https://line.me/R/share?text=${encodeURIComponent("ふたりのタスク（"+nm(sMe)+"の別端末用）\n"+shareLink(sMe))}">自分用リンクをLINEで送る</a><button class="btn ghost" id="cpSelf">自分用リンクをコピー</button></div>
    <p class="note" style="margin-top:12px">データベース：<code>${esc(L.db)}</code><br>ルーム：<code>${esc(L.room)}</code></p><button class="lnk" id="unshare">共有をやめて、この端末だけで使う</button>`
   :`<div class="lb" style="font-weight:700;margin-bottom:6px">共有の設定（最初に1回だけ）</div>
    <p class="note">Firebase（Googleの無料サービス）で作ったデータベースのURLを貼り付けてください。作り方はマニュアルの「共有の準備」を見てください。</p>
@@ -476,6 +478,7 @@ $("set").addEventListener("click",async e=>{if(e.target.id==="set"){$("set").cla
   const b=e.target.closest("button");if(!b)return;
   if(b.dataset.me){sMe=b.dataset.me;renderSet()}
   else if(b.id==="cpLink"){const l=shareLink(sMe==="a"?"b":"a");navigator.clipboard.writeText(l).then(()=>toast("コピーしました"),()=>prompt?.call(window,"コピーしてください",l))}
+  else if(b.id==="cpSelf"){const l=shareLink(sMe);navigator.clipboard.writeText(l).then(()=>toast("自分用リンクをコピーしました"),()=>toast("コピーできませんでした"))}
   else if(b.id==="unshare"){if(es)es.close();L.db="";L.room="";L.queue=[];saveL();history.replaceState(null,"",location.pathname);setSync("local");renderSet();toast("この端末だけで使います")}
   else if(b.id==="mkRoom"){let u=$("dbUrl").value.trim().replace(/\/+$/,"");if(!/^https:\/\/[\w.-]+\.(firebaseio\.com|firebasedatabase\.app)$/.test(u)){$("mkMsg").textContent="URLの形が違います。https://〜.firebasedatabase.app の形で貼り付けてください。";return}
     $("mkMsg").textContent="接続を確認しています…";L.db=u.replace(/^https:\/\//,"");L.room=rkey();
