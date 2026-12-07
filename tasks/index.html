@@ -42,7 +42,7 @@ header h1{margin:0;font-size:22px;font-weight:900;flex:1;line-height:1.2}
 .chip .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:1px}
 </style>
 <header>
-  <div class="top"><h1>ふたりのタスク</h1><span class="sync" id="sync">この端末のみ</span><button class="gear" id="openSet" aria-label="設定">⚙</button></div>
+  <div class="top"><h1>ふたりのタスク</h1><span class="sync" id="sync">この端末のみ</span><button class="gear" id="openLog" aria-label="作業ログ" style="font-size:18px">🕘</button><button class="gear" id="openSet" aria-label="設定">⚙</button></div>
   <div class="stats" id="stats"></div>
   <div class="vsw" role="tablist"><button data-view="tasks" aria-pressed="true">タスク</button><button data-view="plan" aria-pressed="false">まとめ</button><button data-view="shift" aria-pressed="false">シフト</button><button data-view="cal" aria-pressed="false">カレンダー</button><button data-view="money" aria-pressed="false">お金</button></div>
 </header>
@@ -117,6 +117,11 @@ main{max-width:760px;margin:0 auto;padding:6px max(4vw,14px) calc(150px + env(sa
 .note{font-size:13px;color:var(--sub);line-height:1.6;margin:4px 0 12px}
 .box{border:1px dashed var(--line);border-radius:12px;padding:12px;margin-bottom:14px}
 code{font-size:12px;overflow-wrap:anywhere;background:var(--bg);padding:2px 4px;border-radius:4px}
+.lgd{font-size:13px;font-weight:900;color:var(--sub);margin:12px 0 4px}
+.lgr{display:flex;gap:8px;font-size:14px;padding:6px 0;border-bottom:1px solid var(--line);line-height:1.45}
+.lgr time{flex:none;color:var(--sub);font-size:12.5px;width:3.2em;padding-top:1px}
+.lgr b{flex:none;font-size:12.5px}
+.lgr span{overflow-wrap:anywhere}
 .toast{position:fixed;left:50%;bottom:calc(130px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;white-space:nowrap}
 .toast.show{opacity:1}
 </style>
@@ -142,6 +147,11 @@ code{font-size:12px;overflow-wrap:anywhere;background:var(--bg);padding:2px 4px;
   </div>
   <div class="f"><span class="lb">この端末を使うのは</span><div class="seg" id="meSeg"></div></div>
   <div class="box" id="shareBox"></div>
+  <div class="box"><div class="lb" style="font-weight:700;margin-bottom:6px">LINEへの自動通知</div>
+   <p class="note">準備（マニュアル「LINE自動通知の準備」）で作った通知用URL（https://script.google.com/macros/s/〜/exec）を貼り付けます。2人の端末に共有されます。共有中のときだけ動きます。</p>
+   <div class="f"><input id="lnUrl" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url"></div>
+   <div class="seg" id="lnOn"></div>
+   <div class="acts"><button class="btn ghost" id="lnTest">テスト送信</button><button class="btn" id="lnSave">通知設定を保存</button></div><p class="note" id="lnMsg"></p></div>
   <div class="box"><div class="lb" style="font-weight:700;margin-bottom:6px">データの取り込み</div>
    <p class="note">Claudeから受け取った取り込み用ファイル（.json）を選ぶか、中身を貼り付けて「取り込む」を押します。すでにある項目は上書きしません。</p>
    <div class="f"><input type="file" id="impF" accept=".json,application/json,text/plain"></div>
@@ -253,6 +263,13 @@ body.mv #money,body.cv #cal,body.sv #shift,body.pv #plan{display:block}body:is(.
   <div class="f"><label for="mNote">メモ</label><textarea id="mNote"></textarea></div>
   <div class="acts"><button class="btn del" id="mDel">削除</button><button class="btn ghost" id="mCancel">閉じる</button><button class="btn" id="mSave">保存</button></div>
 </div></div>
+<div class="sheet" id="logs"><div class="pane">
+  <h2>作業ログ</h2>
+  <div class="seg" id="lgWho" style="margin-bottom:10px"></div>
+  <div id="lgList"></div>
+  <p class="note">直近300件まで残ります。共有中は2人の操作がすべて記録されます。</p>
+  <div class="acts"><a class="btn line" id="lgLine" href="#">未送信の分をLINEで送る</a><button class="btn ghost" id="lgClose">閉じる</button></div>
+</div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -321,12 +338,37 @@ addEventListener("online",()=>{connect()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&shared()&&(!es||es.readyState===2))connect()});
 
 // ---- task ops ----
-function putTask(id,t){L.tasks[id]=t;saveL();render();push({m:"PUT",p:"/tasks/"+id,d:t})}
-function delTask(id){delete L.tasks[id];saveL();render();push({m:"DELETE",p:"/tasks/"+id})}
+function putTask(id,t,opt={}){const old=L.tasks[id];L.tasks[id]=t;saveL();render();push({m:"PUT",p:"/tasks/"+id,d:t});if(!opt.silent)logChange(old,t,opt)}
+function delTask(id,opt={}){const old=L.tasks[id];delete L.tasks[id];saveL();render();push({m:"DELETE",p:"/tasks/"+id});
+  if(!opt.silent&&old&&old.t!=="log"&&old.t!=="cfg")addLog(old.t==="shift"?`シフト削除：${md(old.date)} ${nm(old.who)} ${old.title}`:`削除：${old.title}${old.t==="money"?`（${yen(old.amount)}）`:""}`,"del")}
+// ---- activity log & LINE notify ----
+const md=s=>{if(!s)return"なし";const d=parse(s);return`${d.getMonth()+1}/${d.getDate()}`};
+function descChange(o,n,opt){if(n.t==="log"||n.t==="cfg")return"";const T=n.title;
+  if(n.t==="shift")return o?`シフト変更：${md(n.date)} ${nm(n.who)} ${o.title}→${shLabel(n)}`:`シフト追加：${md(n.date)} ${nm(n.who)} ${shLabel(n)}`;
+  if(n.t==="money"){if(!o)return`お金を追加：${T} ${yen(n.amount)}`;
+    if(o.status!==n.status)return(n.kind==="income"?(n.status==="paid"?"受け取った：":"未受取に戻した："):(n.status==="paid"?"支払済みにした：":"未払いに戻した："))+`${T} ${yen(n.amount)}`;
+    if(!!o.inc!==!!n.inc)return(n.inc?"オプションを付ける：":"オプションを外す：")+`${T} ${yen(n.amount)}`;
+    const c=[];if(o.title!==n.title)c.push(`名前「${o.title}」→「${n.title}」`);if(+o.amount!==+n.amount)c.push(`金額 ${yen(o.amount)}→${yen(n.amount)}`);if((o.due||"")!==(n.due||""))c.push(`期限 ${md(o.due)}→${md(n.due)}`);
+    if(o.who!==n.who)c.push(`担当 ${nm(o.who)}→${nm(n.who)}`);if(!!o.tbd!==!!n.tbd)c.push(n.tbd?"未確定に変更":"金額を確定");if(o.kind!==n.kind)c.push(`区分 ${KN[o.kind]}→${KN[n.kind]}`);if((o.note||"")!==(n.note||""))c.push("メモを更新");
+    return c.length?`お金を編集：${T}（${c.join("、")}）`:""}
+  if(!o)return`追加：${T}（${nm(n.who)}${n.due?`・${md(n.due)}まで`:""}）`;
+  if(opt.act==="repeat")return`完了：${T}（次回 ${md(n.due)}）`;
+  if(!o.done&&n.done)return`完了：${T}`;if(o.done&&!n.done)return`未完了に戻した：${T}`;
+  const c=[];if(o.title!==n.title)c.push(`名前「${o.title}」→「${n.title}」`);if((o.due||"")!==(n.due||""))c.push(`期限 ${md(o.due)}→${md(n.due)}`);if(o.who!==n.who)c.push(`担当 ${nm(o.who)}→${nm(n.who)}`);
+  if((o.cat||"")!==(n.cat||""))c.push(`カテゴリ ${o.cat||"なし"}→${n.cat||"なし"}`);if((o.rep||"")!==(n.rep||""))c.push("繰り返しを変更");if((o.note||"")!==(n.note||""))c.push("メモを更新");
+  return c.length?`編集：${T}（${c.join("、")}）`:""}
+function logChange(o,n,opt){const d=descChange(o,n,opt);if(d)addLog(d,o?"edit":"add")}
+function addLog(text,act){const id="lg_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  putTask(id,{t:"log",title:text.slice(0,200),who:L.me,act:act||"",ts:Date.now()},{silent:true});notify(`${nm(L.me)}：${text}`);
+  const logs=Object.entries(L.tasks).filter(([,t])=>t.t==="log").sort((x,y)=>x[1].ts-y[1].ts);
+  if(logs.length>400)logs.slice(0,logs.length-300).forEach(([id])=>delTask(id,{silent:true}))}
+const lineCfg=()=>L.tasks.cfg_line||{};
+function notify(text,test){const c=lineCfg();if(!shared()||!c.url||(!c.on&&!test))return;
+  try{fetch(c.url,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({room:L.room,text,test:!!test})}).catch(()=>{})}catch(e){}}
 function nextDue(due,rep){const b=due||today();if(rep==="d")return addDays(b,1);if(rep==="w")return addDays(b,7);
   const d=parse(b);d.setMonth(d.getMonth()+1);return ymd(d)}
 function toggle(id){const t=Object.assign({},L.tasks[id]);
-  if(!t.done&&t.rep){t.due=nextDue(t.due,t.rep);t.ts=Date.now();t.by=L.me;putTask(id,t);toast(`次は ${fmtDue(t.due)} です`);return}
+  if(!t.done&&t.rep){t.due=nextDue(t.due,t.rep);t.ts=Date.now();t.by=L.me;putTask(id,t,{act:"repeat"});toast(`次は ${fmtDue(t.due)} です`);return}
   t.done=!t.done;t.doneAt=t.done?Date.now():null;t.by=L.me;t.ts=Date.now();putTask(id,t)}
 
 // ---- render ----
@@ -383,8 +425,8 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
   else if(b.dataset.ed){openEdit(b.dataset.ed)}
   else if(b.dataset.due!==undefined){addDueSel=b.dataset.due;render()}
   else if(b.id==="tgDone"){showDone=!showDone;render()}
-  else if(b.id==="clrDone"){Object.entries(L.tasks).filter(([,t])=>t.done&&!t.rep).forEach(([id])=>delTask(id));toast("完了したタスクを削除しました")}
-  else if(b.id==="clrSample"){Object.entries(L.tasks).filter(([,t])=>t.sample&&t.t!=="money").forEach(([id])=>delTask(id))}
+  else if(b.id==="clrDone"){const ds=Object.entries(L.tasks).filter(([,t])=>!t.t&&t.done&&!t.rep);ds.forEach(([id])=>delTask(id,{silent:true}));if(ds.length)addLog(`完了したタスクをまとめて削除：${ds.length}件`,"del");toast("完了したタスクを削除しました")}
+  else if(b.id==="clrSample"){Object.entries(L.tasks).filter(([,t])=>t.sample&&t.t!=="money").forEach(([id])=>delTask(id,{silent:true}))}
   else if(b.id==="moreAdd"){openEdit(null,$("addT").value)}
 });
 $("q").addEventListener("input",()=>{Q=$("q").value.trim();$("srchBox").classList.toggle("on",!!$("q").value);render()});
@@ -448,8 +490,8 @@ $("setSave").onclick=()=>{const a=$("nA").value.trim()||"1人目",b=$("nB").valu
   if(a!==L.meta.a||b!==L.meta.b){const ren=[[L.meta.a,a],[L.meta.b,b]].filter(([o,n])=>o!==n&&o.length>=2);
     for(const [id,t] of Object.entries(L.tasks)){let c=false;const u=Object.assign({},t);
       for(const [o,n] of ren)for(const k of ["title","note"])if(typeof u[k]==="string"&&u[k].includes(o)){u[k]=u[k].split(o).join(n);c=true}
-      if(c)putTask(id,u)}
-    L.meta={a,b};push({m:"PATCH",p:"/meta",d:L.meta})}saveL();render();$("set").classList.remove("show");toast("保存しました")};
+      if(c)putTask(id,u,{silent:true})}
+    const oldN=[L.meta.a,L.meta.b];L.meta={a,b};push({m:"PATCH",p:"/meta",d:L.meta});addLog(`名前を変更：${[[oldN[0],a],[oldN[1],b]].filter(([o,n])=>o!==n).map(([o,n])=>`${o}→${n}`).join("、")}`,"edit")}saveL();render();$("set").classList.remove("show");toast("保存しました")};
 
 // ---- money ----
 const KINDS=[["init","入居時の初期費用"],["leave","今の住まいの退去費用"],["move","引っ越し・家具家電"],["option","任意オプション"],["monthly","毎月の支払い"],["yearly","定期的な支払い"],["exit","将来の退去時の費用（参考）"],["income","もらえる見込みのお金"],["fund","準備できているお金"]];
@@ -556,9 +598,9 @@ const isOff=t=>/休|有給|休暇|off/i.test(t||"");
 const sid=(d,w)=>`sh_${d}_${w}`;
 const shOf=(d,w)=>L.tasks[sid(d,w)];
 const shLabel=s=>s?(s.title+(s.start?` ${s.start.replace(/^0/,"")}${s.end?"-"+s.end.replace(/^0/,""):""}`:"")):"";
-function setShift(d,w,title,start,end,note){const id=sid(d,w);
-  if(!title){if(L.tasks[id])delTask(id);return}
-  putTask(id,{t:"shift",title,who:w,date:d,start:start||"",end:end||"",note:note||"",by:L.me,ts:Date.now()})}
+function setShift(d,w,title,start,end,note,silent){const id=sid(d,w);
+  if(!title){if(L.tasks[id])delTask(id,{silent});return}
+  putTask(id,{t:"shift",title,who:w,date:d,start:start||"",end:end||"",note:note||"",by:L.me,ts:Date.now()},{silent})}
 function shTypes(){const used={};for(const t of Object.values(L.tasks))if(t.t==="shift")used[t.title]=(used[t.title]||0)+1;
   return [...new Set([...DEF_SH,...Object.keys(used).sort((x,y)=>used[y]-used[x])])].slice(0,14)}
 function bothOff(d){const a=shOf(d,"a"),b=shOf(d,"b");return a&&b&&isOff(a.title)&&isOff(b.title)}
@@ -595,7 +637,8 @@ function importShiftText(txt){const lines=txt.split(/\n/).map(x=>x.trim()).filte
     if(!m){bad++;continue}const who=m[4]===L.meta.a||m[4]==="a"?"a":m[4]===L.meta.b||m[4]==="b"?"b":null;if(!who){bad++;continue}
     let y=m[1]?+m[1]:y0;if(!m[1]&&+m[2]<new Date().getMonth()+1-2)y++;
     const d=`${y}-${pad(+m[2])}-${pad(+m[3])}`;const p2=t=>t?t.padStart(5,"0"):"";
-    setShift(d,who,m[5]==="なし"?"":m[5],p2(m[6]),p2(m[7]));n++}
+    setShift(d,who,m[5]==="なし"?"":m[5],p2(m[6]),p2(m[7]),"",true);n++}
+  if(n)addLog(`シフトを取り込み：${n}件`,"add");
   return n?`シフトを${n}件取り込みました${bad?`（${bad}行は読み取れませんでした）`:""}。`:null}
 // ---- plan (まとめ) ----
 let pDays=45;
@@ -629,6 +672,34 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
   else if(b.dataset.jump){const el=$("d-"+b.dataset.jump);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})}
 });
 
+// ---- log view ----
+let lgW="all";
+function renderLogs(){$("lgWho").innerHTML=[["all","すべて"],["a",L.meta.a],["b",L.meta.b]].map(([k,l])=>`<button type="button" data-lw="${k}" aria-pressed="${lgW===k}">${esc(l)}</button>`).join("");
+  const logs=Object.values(L.tasks).filter(t=>t.t==="log"&&(lgW==="all"||t.who===lgW)).sort((x,y)=>y.ts-x.ts);
+  let h="",day="";for(const g of logs){const d=new Date(g.ts),k=`${d.getMonth()+1}/${d.getDate()}（${"日月火水木金土"[d.getDay()]}）`;
+    if(k!==day){h+=`<div class="lgd">${k}</div>`;day=k}
+    h+=`<div class="lgr"><time>${pad(d.getHours())}:${pad(d.getMinutes())}</time><b style="color:${col(g.who)}">${esc(nm(g.who))}</b><span>${esc(g.title)}</span></div>`}
+  $("lgList").innerHTML=h||`<p class="note">まだ記録はありません。タスクの追加・編集・完了・削除などを行うと、ここに残ります。</p>`;
+  const since=L.lineShared||0,un=Object.values(L.tasks).filter(t=>t.t==="log"&&t.ts>since).sort((x,y)=>x.ts-y.ts);
+  const txt="【ふたりのタスク】更新"+un.length+"件\n"+un.slice(-25).map(g=>`・${nm(g.who)}：${g.title}`).join("\n")+"\n"+location.origin+location.pathname;
+  const a=$("lgLine");a.textContent=un.length?`未送信の${un.length}件をLINEで送る`:"LINEで送る（未送信なし）";a.href="https://line.me/R/share?text="+encodeURIComponent(txt);a.dataset.n=un.length}
+$("openLog").onclick=()=>{renderLogs();$("logs").classList.add("show")};
+$("lgClose").onclick=()=>$("logs").classList.remove("show");
+$("lgLine").addEventListener("click",()=>{L.lineShared=Date.now();saveL();setTimeout(renderLogs,500)});
+$("logs").addEventListener("click",e=>{if(e.target.id==="logs"){$("logs").classList.remove("show");return}const b=e.target.closest("button[data-lw]");if(b){lgW=b.dataset.lw;renderLogs()}});
+// ---- LINE settings ----
+let lnOn=true;
+function renderLn(){const c=lineCfg();if(document.activeElement!==$("lnUrl"))$("lnUrl").value=c.url||"";
+  $("lnOn").innerHTML=[[true,"通知する"],[false,"止める"]].map(([v,l])=>`<button type="button" data-ln="${v}" aria-pressed="${lnOn===v}">${l}</button>`).join("")}
+$("openSet").addEventListener("click",()=>{lnOn=lineCfg().on!==false;renderLn();$("lnMsg").textContent=shared()?"":"※共有を始めてから設定してください。"});
+$("lnOn").addEventListener("click",e=>{const b=e.target.closest("button");if(b){lnOn=b.dataset.ln==="true";renderLn()}});
+const okGas=u=>/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u);
+$("lnSave").onclick=()=>{const u=$("lnUrl").value.trim();if(u&&!okGas(u)){$("lnMsg").textContent="URLの形が違います。https://script.google.com/macros/s/〜/exec の形で貼り付けてください。";return}
+  putTask("cfg_line",{t:"cfg",title:"LINE通知設定",who:"both",url:u,on:lnOn,ts:Date.now()},{silent:true});addLog(u?(lnOn?"LINE自動通知をオンにしました":"LINE自動通知を止めました"):"LINE自動通知の設定を消しました","edit");$("lnMsg").textContent="保存しました。";};
+$("lnTest").onclick=()=>{const u=$("lnUrl").value.trim();if(!okGas(u)){$("lnMsg").textContent="先に正しいURLを入れて保存してください。";return}if(!shared()){$("lnMsg").textContent="共有を始めてから試してください。";return}
+  if(lineCfg().url!==u){$("lnMsg").textContent="先に「通知設定を保存」を押してください。";return}
+  notify(`${nm(L.me)}：テスト送信です`,true);$("lnMsg").textContent="送信しました。数十秒以内にLINEに届かない場合は、マニュアルの「うまく届かないとき」を確認してください。"};
+
 // ---- import ----
 $("impF").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$("impT").value=r.result;$("impMsg").textContent="ファイルを読み込みました。「取り込む」を押してください。"};r.readAsText(f)};
 $("impB").onclick=()=>{let j;try{j=JSON.parse($("impT").value)}catch(e){const r=importShiftText($("impT").value);if(r){$("impMsg").textContent=r;$("impT").value="";return}$("impMsg").textContent="読み込めませんでした。ファイルの中身を確認してください。";return}
@@ -638,8 +709,8 @@ $("impB").onclick=()=>{let j;try{j=JSON.parse($("impT").value)}catch(e){const r=
     if(L.tasks[id]&&t.t!=="shift"){skip++;continue}
     const o={};for(const k of ["t","title","who","due","cat","rep","note","done","kind","amount","per","status","tbd","inc","ord","date","start","end"])if(t[k]!==undefined)o[k]=t[k];
     if(o.note&&o.note.length>2000)o.note=o.note.slice(0,2000);
-    o.by=L.me;o.ts=Date.now();putTask(id,o);n++}
-  $("impMsg").textContent=`${n}件を取り込みました${skip?`（${skip}件はすでにあるためスキップ）`:""}。`;$("impT").value="";toast(`${n}件を取り込みました`)};
+    o.by=L.me;o.ts=Date.now();putTask(id,o,{silent:true});n++}
+  $("impMsg").textContent=`${n}件を取り込みました${skip?`（${skip}件はすでにあるためスキップ）`:""}。`;$("impT").value="";toast(`${n}件を取り込みました`);if(n)addLog(`データを取り込み：${n}件`,"add")};
 
 render();connect();flush();
 }
