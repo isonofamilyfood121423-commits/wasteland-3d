@@ -275,6 +275,8 @@ body.mv #money,body.cv #cal,body.sv #shift,body.pv #plan,body.dv #day{display:bl
 .qchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .qchips button{border:1px dashed var(--line);background:var(--bg);border-radius:16px;padding:4px 10px;min-height:34px;font-size:13px}
 .dlink{border:0;background:none;color:var(--a);font-weight:700;font-size:13px;padding:0 4px;min-height:32px;margin-left:auto}
+.calb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px}.calb .lb{width:100%}.calb .btn{flex:1;min-height:44px;font-size:14px}
+.blk .bell{font-style:normal;font-size:11px;margin-left:2px}
 </style>
 <section id="day"></section>
 <div class="sheet" id="tedit"><div class="pane">
@@ -289,7 +291,9 @@ body.mv #money,body.cv #cal,body.sv #shift,body.pv #plan,body.dv #day{display:bl
     <div class="f"><label for="tD">日付</label><input type="date" id="tD"></div>
     <div class="f"><label for="tRef">タスクとつなぐ</label><select id="tRef"></select></div>
   </div>
+  <div class="f"><label for="tR">LINEで通知</label><select id="tR"><option value="">通知しない</option><option value="0">開始時刻ちょうど</option><option value="10">10分前</option><option value="30">30分前</option><option value="60">1時間前</option><option value="120">2時間前</option><option value="d">前日の21時</option></select></div>
   <div class="f"><label for="tN">メモ</label><textarea id="tN" placeholder="持ち物・場所など"></textarea></div>
+  <div class="calb" id="tCal"><span class="lb">スマホのカレンダーにも入れる（端末の通知が届きます）</span><button type="button" class="btn ghost" id="tGcal">Googleに追加</button><button type="button" class="btn ghost" id="tIcs">iPhoneに追加</button></div>
   <p class="note" id="tInfo"></p>
   <div class="acts"><button class="btn del" id="tDel">削除</button><button class="btn ghost" id="tCancel">閉じる</button><button class="btn" id="tSave">保存</button></div>
 </div></div>
@@ -421,7 +425,7 @@ function addLog(text,act){const id="lg_"+Date.now().toString(36)+Math.random().t
   if(logs.length>400)logs.slice(0,logs.length-300).forEach(([id])=>delTask(id,{silent:true}))}
 const lineCfg=()=>L.tasks.cfg_line||{};
 function notify(text,test){const c=lineCfg();if(!shared()||!c.url||(!c.on&&!test))return;
-  try{fetch(c.url,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({room:L.room,text,test:!!test})}).catch(()=>{})}catch(e){}}
+  try{fetch(c.url,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({room:L.room,db:L.db,text,test:!!test})}).catch(()=>{})}catch(e){}}
 function nextDue(due,rep){const b=due||today();if(rep==="d")return addDays(b,1);if(rep==="w")return addDays(b,7);
   const d=parse(b);d.setMonth(d.getMonth()+1);return ymd(d)}
 function toggle(id){const t=Object.assign({},L.tasks[id]);
@@ -766,7 +770,7 @@ function renderDay(){if(view!=="day")return;
       const st=`top:${top}px;height:${ht}px;left:calc(${b.lane*wd}% + 3px);width:calc(${wd}% - 6px);right:auto`;
       if(b.k==="sh")return `<button class="blk sh" data-shopen="${d}" style="${st}"><b>${esc(b.title)}</b><i>${esc(b.lab)}</i></button>`;
       const t=b.t,cc=t.who==="a"?"var(--a)":t.who==="b"?"var(--b)":"var(--both)",dn=t.ref&&tdDone(t.ref);
-      return `<button class="blk${dn?" done":""}" data-ttop="${esc(b.id)}" style="${st};background:${cc}"><b>${t.ref?(dn?"✓ ":"☐ "):""}${esc(t.title)}</b>${ht>34?`<i>${esc(b.lab)}${t.who==="both"&&cols.length===1?"・ふたり":""}</i>`:""}</button>`}).join("")+`</div>`});
+      return `<button class="blk${dn?" done":""}" data-ttop="${esc(b.id)}" style="${st};background:${cc}"><b>${t.ref?(dn?"✓ ":"☐ "):""}${esc(t.title)}${t.rem!==""&&t.rem!=null?`<i class="bell">🔔</i>`:""}</b>${ht>34?`<i>${esc(b.lab)}${t.who==="both"&&cols.length===1?"・ふたり":""}</i>`:""}</button>`}).join("")+`</div>`});
   if(d===today()){const nm_=new Date().getHours()*60+new Date().getMinutes();if(nm_>=lo&&nm_<=hi)h+=`<div class="now" style="top:${(nm_-lo)*MPX}px"></div>`}
   h+=`</div></div></div><p class="note" style="margin:6px 0 0 44px">空いている時間をタップすると予定を追加できます。斜線はシフトです。</p>`;
   // その日のタスク
@@ -782,7 +786,7 @@ let tc=null,tWho="both";
 function tsegs(){$("tWho").innerHTML=["a","b","both"].map(w=>`<button type="button" data-tw="${w}" aria-pressed="${tWho===w}">${esc(nm(w))}</button>`).join("")}
 $("tQ").innerHTML=QCH.map(q=>`<button type="button" data-tq="${q}">${q}</button>`).join("");
 function openTT(id,pre={}){tc=id;const t=id?L.tasks[id]:Object.assign({title:"",who:dWho==="all"?"both":dWho,date:dDate,start:"10:00",end:"11:00",note:"",ref:""},pre);
-  $("tH").textContent=id?"予定を編集":"予定を追加";$("tT").value=t.title;$("tS").value=t.start;$("tE").value=t.end||"";$("tD").value=t.date;$("tN").value=t.note||"";tWho=t.who;tsegs();
+  $("tH").textContent=id?"予定を編集":"予定を追加";$("tT").value=t.title;$("tS").value=t.start;$("tE").value=t.end||"";$("tD").value=t.date;$("tN").value=t.note||"";$("tR").value=t.rem==null?(L.lastRem||""):t.rem;tWho=t.who;tsegs();
   const open=Object.entries(L.tasks).filter(([k,x])=>!x.t&&(!x.done||k===t.ref)).sort((x,y)=>(x[1].due||"9").localeCompare(y[1].due||"9"));
   $("tRef").innerHTML=`<option value="">つながない</option>`+open.map(([k,x])=>`<option value="${esc(k)}"${k===t.ref?" selected":""}>${esc(x.title.slice(0,30))}</option>`).join("");
   const r=t.ref&&L.tasks[t.ref];$("tInfo").innerHTML=r?`つないだタスク：${esc(r.title)}${r.done?"（完了済み）":` <button type="button" class="lnk" id="tDone">このタスクを完了にする</button>`}`:"";
@@ -793,10 +797,19 @@ $("tedit").addEventListener("click",e=>{if(e.target.id==="tedit"){$("tedit").cla
   else if(b.id==="tDone"){const t=L.tasks[tc];if(t&&t.ref&&L.tasks[t.ref]&&!L.tasks[t.ref].done)toggle(t.ref);$("tedit").classList.remove("show")}});
 $("tRef").onchange=()=>{const r=L.tasks[$("tRef").value];if(r&&!$("tT").value.trim())$("tT").value=r.title;if(r&&r.who)tWho=r.who,tsegs()};
 $("tCancel").onclick=()=>$("tedit").classList.remove("show");
+function calInfo(){const d=($("tD").value||dDate).replace(/-/g,""),st=$("tS").value||"10:00";let en=$("tE").value;if(!en||toMin(en)<=toMin(st))en=toHM(toMin(st)+60);
+  const w=tWho==="both"?"ふたり":nm(tWho);const U=t=>new Date(`${$("tD").value||dDate}T${t}:00+09:00`).toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
+  return{us:U(st),ue:U(en),title:($("tT").value.trim()||"予定")+"（"+w+"）",d,s:st.replace(":","")+"00",e:en.replace(":","")+"00",note:$("tN").value,rem:$("tR").value}}
+$("tGcal").onclick=()=>{const c=calInfo();const u="https://calendar.google.com/calendar/render?action=TEMPLATE&ctz=Asia%2FTokyo&text="+encodeURIComponent(c.title)+"&dates="+c.d+"T"+c.s+"/"+c.d+"T"+c.e+(c.note?"&details="+encodeURIComponent(c.note):"");window.open(u,"_blank")};
+$("tIcs").onclick=()=>{const c=calInfo(),e=s=>String(s).replace(/[\\;,]/g,m=>"\\"+m).replace(/\n/g,"\\n");
+  const al=c.rem===""?"":`BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:${e(c.title)}\r\nTRIGGER:${c.rem==="d"?"-PT"+(toMin(c.s.slice(0,2)+":"+c.s.slice(2,4))+180)+"M":"-PT"+(+c.rem)+"M"}\r\nEND:VALARM\r\n`;
+  const ics=`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//futari//tasks//JA\r\nBEGIN:VEVENT\r\nUID:${uid()}@futari\r\nDTSTAMP:${new Date().toISOString().replace(/[-:]/g,"").slice(0,15)}Z\r\nDTSTART:${c.us}\r\nDTEND:${c.ue}\r\nSUMMARY:${e(c.title)}\r\n${c.note?"DESCRIPTION:"+e(c.note)+"\r\n":""}${al}END:VEVENT\r\nEND:VCALENDAR\r\n`;
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));a.download="yotei.ics";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)};
 $("tSave").onclick=()=>{const title=$("tT").value.trim();if(!title){$("tT").focus();return}
   let st=$("tS").value||"10:00",en=$("tE").value;if(!en||toMin(en)<=toMin(st))en=toHM(toMin(st)+60);
   const old=tc?L.tasks[tc]:{};
-  putTask(tc||("tt_"+uid()),Object.assign({},old,{t:"tt",title,who:tWho,date:$("tD").value||dDate,start:st,end:en,note:$("tN").value,ref:$("tRef").value,by:L.me,ts:Date.now()}));
+  putTask(tc||("tt_"+uid()),Object.assign({},old,{t:"tt",title,who:tWho,date:$("tD").value||dDate,start:st,end:en,note:$("tN").value,ref:$("tRef").value,rem:$("tR").value,by:L.me,ts:Date.now()}));
+  L.lastRem=$("tR").value;saveL();
   if($("tD").value&&$("tD").value!==dDate)dDate=$("tD").value;
   $("tedit").classList.remove("show");toast("保存しました")};
 $("tDel").onclick=()=>{const d=$("tDel");if(d.dataset.sure){delTask(tc);$("tedit").classList.remove("show");d.dataset.sure="";d.textContent="削除";toast("削除しました")}
