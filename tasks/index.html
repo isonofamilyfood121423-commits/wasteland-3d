@@ -867,7 +867,7 @@ $("impB").onclick=()=>{let j;try{j=JSON.parse($("impT").value)}catch(e){const r=
   let n=0,skip=0;for(const [id,t] of Object.entries(j.items)){
     if(!/^[\w-]{1,40}$/.test(id)||!t||typeof t.title!=="string"||!t.title||t.title.length>200||!["a","b","both"].includes(t.who)){skip++;continue}
     if(L.tasks[id]&&t.t!=="shift"){skip++;continue}
-    const o={};for(const k of ["t","title","who","due","cat","rep","note","done","kind","amount","per","status","tbd","inc","ord","date","start","end"])if(t[k]!==undefined)o[k]=t[k];
+    const o={};for(const k of ["t","title","who","due","cat","rep","note","done","kind","amount","per","status","tbd","inc","ord","date","start","end","rem","ref"])if(t[k]!==undefined)o[k]=t[k];
     if(o.note&&o.note.length>2000)o.note=o.note.slice(0,2000);
     o.by=L.me;o.ts=Date.now();putTask(id,o,{silent:true});n++}
   $("impMsg").textContent=`${n}件を取り込みました${skip?`（${skip}件はすでにあるためスキップ）`:""}。`;$("impT").value="";toast(`${n}件を取り込みました`);if(n)addLog(`データを取り込み：${n}件`,"add")};
