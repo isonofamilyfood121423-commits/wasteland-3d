@@ -33,7 +33,7 @@ header h1{margin:0;font-size:22px;font-weight:900;flex:1;line-height:1.2}
 .gear{width:44px;height:44px;border-radius:12px;border:0;background:#ffffff1a;color:#fff;font-size:20px}
 .stats{display:flex;gap:16px;margin-top:8px;font-size:13px;opacity:.9;flex-wrap:wrap}
 .stats b{font-size:18px;margin-right:2px}
-.vsw{display:flex;gap:4px;margin-top:10px;background:#ffffff1a;border-radius:12px;padding:4px}
+.vsw{display:flex;gap:3px;margin-top:10px;background:#ffffff1a;border-radius:12px;padding:4px;overflow-x:auto;scrollbar-width:none}.vsw::-webkit-scrollbar{display:none}.vsw button{flex:1 0 auto!important}
 .vsw button{flex:1;min-height:40px;border:0;border-radius:9px;background:none;color:#fff;font-weight:900;font-size:clamp(12px,3.3vw,14px);padding:0 1px;white-space:nowrap;letter-spacing:-.02em}
 .vsw button[aria-pressed=true]{background:#fff;color:var(--band)}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:10px max(4vw,14px) 2px;max-width:760px;margin:0 auto}
@@ -44,7 +44,7 @@ header h1{margin:0;font-size:22px;font-weight:900;flex:1;line-height:1.2}
 <header>
   <div class="top"><h1>ふたりのタスク</h1><span class="sync" id="sync">この端末のみ</span><button class="gear" id="openLog" aria-label="作業ログ" style="font-size:18px">🕘</button><button class="gear" id="openSet" aria-label="設定">⚙</button></div>
   <div class="stats" id="stats"></div>
-  <div class="vsw" role="tablist"><button data-view="tasks" aria-pressed="true">タスク</button><button data-view="plan" aria-pressed="false">まとめ</button><button data-view="shift" aria-pressed="false">シフト</button><button data-view="cal" aria-pressed="false">カレンダー</button><button data-view="money" aria-pressed="false">お金</button></div>
+  <div class="vsw" role="tablist"><button data-view="tasks" aria-pressed="true">タスク</button><button data-view="plan" aria-pressed="false">まとめ</button><button data-view="day" aria-pressed="false">1日</button><button data-view="shift" aria-pressed="false">シフト</button><button data-view="cal" aria-pressed="false">カレンダー</button><button data-view="money" aria-pressed="false">お金</button></div>
 </header>
 <style>
 .srch{max-width:760px;margin:0 auto;padding:10px max(4vw,14px) 0;position:relative}
@@ -161,7 +161,7 @@ code{font-size:12px;overflow-wrap:anywhere;background:var(--bg);padding:2px 4px;
 </div></div>
 <style>
 #money{max-width:760px;margin:0 auto;padding:12px max(4vw,14px) calc(40px + env(safe-area-inset-bottom));display:none}
-body.mv #money,body.cv #cal,body.sv #shift,body.pv #plan{display:block}body:is(.mv,.cv,.sv,.pv) :is(#list,.add,#who,#cats,.srch){display:none}
+body.mv #money,body.cv #cal,body.sv #shift,body.pv #plan,body.dv #day{display:block}body:is(.mv,.cv,.sv,.pv,.dv) :is(#list,.add,#who,#cats,.srch){display:none}
 .sum{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
 .sum h3{margin:0 0 2px;font-size:14px;color:var(--sub)}
 .big{font-size:clamp(28px,8vw,38px);font-weight:900;line-height:1.15;white-space:nowrap}
@@ -237,6 +237,62 @@ body.mv #money,body.cv #cal,body.sv #shift,body.pv #plan{display:block}body:is(.
 .shr b{display:block;font-size:11px;color:var(--sub);font-weight:700}
 .day .t,.day .mi{margin-bottom:4px}
 </style>
+<style>
+#day{max-width:760px;margin:0 auto;padding:12px max(4vw,14px) calc(40px + env(safe-area-inset-bottom));display:none}
+.dnav{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.dnav button{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-size:18px;flex:none}
+.dnav .td{width:auto;padding:0 12px;font-size:14px;font-weight:700}
+.dnav label{flex:1;text-align:center;font-size:19px;font-weight:900;position:relative;min-height:44px;display:flex;align-items:center;justify-content:center;gap:4px}
+.dnav label small{font-size:12px;color:var(--sub);font-weight:700}
+.dnav input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.dtop{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.dtop .seg{flex:1;min-width:220px}
+.dtop select{height:40px;border:2px solid var(--line);border-radius:10px;background:var(--card);font-size:14px;padding:0 6px}
+.colh{display:grid;gap:4px;margin-left:44px;margin-bottom:4px}
+.colh div{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:10px;padding:5px 8px;font-size:13px;line-height:1.35}
+.colh b{display:block;font-size:14px}
+.colh .off{color:light-dark(#166534,#86efac);font-weight:700}
+.tlw{position:relative;margin-left:44px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.tl{position:relative;background-image:linear-gradient(var(--line) 1px,transparent 1px);background-size:100% 56px}
+.tl::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(light-dark(#f1efe9,#262a35) 1px,transparent 1px);background-size:100% 28px;background-position:0 28px;opacity:.7}
+.hr{position:absolute;left:-44px;width:40px;text-align:right;font-size:12px;font-weight:700;color:var(--sub);transform:translateY(-8px);font-variant-numeric:tabular-nums}
+.tlo{position:relative}
+.col{position:absolute;top:0;bottom:0;cursor:copy}
+.col+.col{border-left:1px dashed var(--line)}
+.blk{position:absolute;left:3px;right:3px;border-radius:8px;padding:3px 6px;font-size:12.5px;line-height:1.3;overflow:hidden;border:0;text-align:left;color:#fff;box-shadow:0 1px 3px #0003;z-index:2;cursor:pointer;display:block}
+.blk b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.blk i{font-style:normal;font-size:11px;opacity:.9;font-variant-numeric:tabular-nums}
+.blk.done b{text-decoration:line-through;opacity:.8}
+.blk.sh{background:repeating-linear-gradient(135deg,light-dark(#eef2f7,#232a36) 0 8px,light-dark(#e2e8f0,#1c222c) 8px 16px);color:var(--ink);box-shadow:none;border:1.5px solid var(--line);z-index:1}
+.now{position:absolute;left:0;right:0;height:2px;background:var(--red);z-index:3;pointer-events:none}
+.now::before{content:"";position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--red)}
+.dsub{margin:18px 0 8px;font-size:16px;font-weight:900;display:flex;gap:8px;align-items:baseline}
+.dsub span{font-size:13px;color:var(--sub);font-weight:500}
+.ut{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;padding:6px 8px 6px 10px;margin-bottom:6px}
+.ut .tt{flex:1;font-weight:700;font-size:14.5px;line-height:1.35}
+.ut .tt small{display:block;font-weight:500;color:var(--sub);font-size:12px}
+.ut button{flex:none;border:2px solid var(--line);background:var(--bg);border-radius:10px;min-height:40px;padding:0 10px;font-weight:700;font-size:13px}
+.qchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.qchips button{border:1px dashed var(--line);background:var(--bg);border-radius:16px;padding:4px 10px;min-height:34px;font-size:13px}
+.dlink{border:0;background:none;color:var(--a);font-weight:700;font-size:13px;padding:0 4px;min-height:32px;margin-left:auto}
+</style>
+<section id="day"></section>
+<div class="sheet" id="tedit"><div class="pane">
+  <h2 id="tH">予定</h2>
+  <div class="f"><label for="tT">予定</label><input id="tT" placeholder="例：内見・役所・ジム"><div class="qchips" id="tQ"></div></div>
+  <div class="f"><span class="lb">誰の予定</span><div class="seg" id="tWho"></div></div>
+  <div class="row2">
+    <div class="f"><label for="tS">開始</label><input type="time" id="tS" step="300"></div>
+    <div class="f"><label for="tE">終了</label><input type="time" id="tE" step="300"></div>
+  </div>
+  <div class="row2">
+    <div class="f"><label for="tD">日付</label><input type="date" id="tD"></div>
+    <div class="f"><label for="tRef">タスクとつなぐ</label><select id="tRef"></select></div>
+  </div>
+  <div class="f"><label for="tN">メモ</label><textarea id="tN" placeholder="持ち物・場所など"></textarea></div>
+  <p class="note" id="tInfo"></p>
+  <div class="acts"><button class="btn del" id="tDel">削除</button><button class="btn ghost" id="tCancel">閉じる</button><button class="btn" id="tSave">保存</button></div>
+</div></div>
 <section id="shift"></section>
 <section id="plan"></section>
 <div class="sheet" id="sedit"><div class="pane">
@@ -340,10 +396,11 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&shared()&
 // ---- task ops ----
 function putTask(id,t,opt={}){const old=L.tasks[id];L.tasks[id]=t;saveL();render();push({m:"PUT",p:"/tasks/"+id,d:t});if(!opt.silent)logChange(old,t,opt)}
 function delTask(id,opt={}){const old=L.tasks[id];delete L.tasks[id];saveL();render();push({m:"DELETE",p:"/tasks/"+id});
-  if(!opt.silent&&old&&old.t!=="log"&&old.t!=="cfg")addLog(old.t==="shift"?`シフト削除：${md(old.date)} ${nm(old.who)} ${old.title}`:`削除：${old.title}${old.t==="money"?`（${yen(old.amount)}）`:""}`,"del")}
+  if(!opt.silent&&old&&old.t!=="log"&&old.t!=="cfg")addLog(old.t==="shift"?`シフト削除：${md(old.date)} ${nm(old.who)} ${old.title}`:old.t==="tt"?`予定を削除：${md(old.date)} ${old.start} ${old.title}（${nm(old.who)}）`:`削除：${old.title}${old.t==="money"?`（${yen(old.amount)}）`:""}`,"del")}
 // ---- activity log & LINE notify ----
 const md=s=>{if(!s)return"なし";const d=parse(s);return`${d.getMonth()+1}/${d.getDate()}`};
 function descChange(o,n,opt){if(n.t==="log"||n.t==="cfg")return"";const T=n.title;
+  if(n.t==="tt")return o?(o.title===n.title&&o.start===n.start&&o.end===n.end&&o.date===n.date&&o.who===n.who&&(o.note||"")===(n.note||"")&&(o.ref||"")===(n.ref||"")?"":`予定を変更：${md(n.date)} ${n.start}-${n.end} ${T}（${nm(n.who)}）`):`予定を追加：${md(n.date)} ${n.start}-${n.end} ${T}（${nm(n.who)}）`;
   if(n.t==="shift")return o?`シフト変更：${md(n.date)} ${nm(n.who)} ${o.title}→${shLabel(n)}`:`シフト追加：${md(n.date)} ${nm(n.who)} ${shLabel(n)}`;
   if(n.t==="money"){if(!o)return`お金を追加：${T} ${yen(n.amount)}`;
     if(o.status!==n.status)return(n.kind==="income"?(n.status==="paid"?"受け取った：":"未受取に戻した："):(n.status==="paid"?"支払済みにした：":"未払いに戻した："))+`${T} ${yen(n.amount)}`;
@@ -412,7 +469,7 @@ function render(){
   if(all.some(([,t])=>t.sample))h+=`<div class="sample">※最初に入っているのはサンプルです <button class="lnk" id="clrSample">サンプルを消す</button></div>`;
   $("list").innerHTML=h;
   const w=$("addWho");w.textContent=nm(addWho);w.style.background=col(addWho);
-  renderMoney();renderCal();renderShift();renderPlan();
+  renderMoney();renderCal();renderShift();renderPlan();renderDay();
   $("addDue").innerHTML=[["","期限なし"],[today(),"今日"],[addDays(today(),1),"明日"],[addDays(today(),7),"1週間後"]].map(([v,l])=>`<button type="button" data-due="${v}" aria-pressed="${addDueSel===v}">${l}</button>`).join("")+`<button type="button" id="moreAdd">詳しく入力…</button>`;
 }
 
@@ -503,7 +560,7 @@ const yen=n=>Math.round(+n||0).toLocaleString("ja-JP")+"円";
 let view="tasks";
 function mAll(){return Object.entries(L.tasks).filter(([,t])=>t.t==="money")}
 function renderMoney(){
-  for(const [c,v] of [["mv","money"],["cv","cal"],["sv","shift"],["pv","plan"]])document.body.classList.toggle(c,view===v);
+  for(const [c,v] of [["mv","money"],["cv","cal"],["sv","shift"],["pv","plan"],["dv","day"]])document.body.classList.toggle(c,view===v);
   document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===view));
   if(view!=="money")return;
   const it=mAll(),by=k=>it.filter(([,m])=>m.kind===k).sort((x,y)=>(x[1].due||"9999").localeCompare(y[1].due||"9999")||(x[1].ord||0)-(y[1].ord||0));
@@ -586,7 +643,7 @@ function renderCal(){if(view!=="cal")return;
   const its=(items[cSel]||[]).sort((a,b)=>(a.m?1:0)-(b.m?1:0));const sd=parse(cSel);
   h+=`<div class="dayh">${sd.getMonth()+1}月${sd.getDate()}日（${"日月火水木金土"[sd.getDay()]}）<span>${its.length}件</span></div>`;
   h+=its.map(o=>o.m?mrow(o.id,o.t,o.t.kind):row(o.id,o.t)).join("")||`<p class="note">この日の予定・期限はありません。</p>`;
-  h+=`<button class="madd" id="cAdd" style="margin-top:6px">＋ この日にタスクを追加</button>`;
+  h+=`<button class="madd" id="cAdd" style="margin-top:6px">＋ この日にタスクを追加</button><button class="madd" data-goday="${cSel}" style="margin-top:6px">この日のタイムテーブルを開く</button>`;
   $("cal").innerHTML=h}
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.day){cSel=b.dataset.day;const d=parse(cSel);if(d.getMonth()!==cM){cY=d.getFullYear();cM=d.getMonth()}renderCal()}
@@ -656,9 +713,11 @@ function renderPlan(){if(view!=="plan")return;
    ${late.length?`<p class="note" style="margin:6px 0 0;color:var(--red);font-weight:700">期限切れのタスクが${late.length}件あります（タスクタブで確認）</p>`:""}</div>`;
   for(let i=0;i<pDays;i++){const d=addDays(td,i),dd=parse(d),a=shOf(d,"a"),b=shOf(d,"b");
     const dt=tasks.filter(([,t])=>t.due===d),dp=pays.filter(([,m])=>m.due===d);
-    if(!a&&!b&&!dt.length&&!dp.length)continue;const bo=bothOff(d);
-    h+=`<div class="day${bo?" both":""}" id="d-${d}"><h4><span class="${dd.getDay()===0?"sun":dd.getDay()===6?"sat":""}">${dd.getMonth()+1}/${dd.getDate()}（${"日月火水木金土"[dd.getDay()]}）</span>${i===0?"<span>今日</span>":i===1?"<span>明日</span>":""}${bo?`<span class="tag">ふたりとも休み</span>`:""}</h4>
+    const tts=ttOf(d).sort((x,y)=>x[1].start.localeCompare(y[1].start));
+    if(!a&&!b&&!dt.length&&!dp.length&&!tts.length)continue;const bo=bothOff(d);
+    h+=`<div class="day${bo?" both":""}" id="d-${d}"><h4><span class="${dd.getDay()===0?"sun":dd.getDay()===6?"sat":""}">${dd.getMonth()+1}/${dd.getDate()}（${"日月火水木金土"[dd.getDay()]}）</span>${i===0?"<span>今日</span>":i===1?"<span>明日</span>":""}${bo?`<span class="tag">ふたりとも休み</span>`:""}<button class="dlink" data-goday="${d}">タイムテーブル ›</button></h4>
      ${a||b?`<div class="shr"><div class="a"><b>${esc(L.meta.a)}</b>${esc(shLabel(a)||"未入力")}</div><div class="b"><b>${esc(L.meta.b)}</b>${esc(shLabel(b)||"未入力")}</div></div>`:""}
+     ${tts.map(([id,t])=>`<button class="ut" data-ttop="${esc(id)}" style="--c:${col(t.who)};width:100%;text-align:left"><span class="tt">${esc(t.start)}–${esc(t.end)}　${esc(t.title)}<small>${esc(nm(t.who))}${t.note?"・📝":""}</small></span></button>`).join("")}
      ${dt.map(([id,t])=>row(id,t)).join("")}${dp.map(([id,m])=>mrow(id,m,m.kind)).join("")}</div>`}
   h+=`<button class="madd" id="pMore">さらに30日分を表示</button>`;
   $("plan").innerHTML=h}
@@ -674,6 +733,91 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
   else if(b.id==="pMore"){pDays+=30;renderPlan()}
   else if(b.dataset.jump){const el=$("d-"+b.dataset.jump);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})}
 });
+
+// ---- day timetable (1日) ----
+const HPX=56,MPX=HPX/60;
+const toMin=s=>{if(!s)return 0;const[h,m]=s.split(":").map(Number);return h*60+(m||0)};
+const toHM=m=>{m=Math.max(0,Math.min(1439,Math.round(m)));return`${pad(Math.floor(m/60))}:${pad(m%60)}`};
+const QCH=["仕事","家事","買い物","内見","役所","引っ越し作業","ジム","ゲーム","食事","移動","休憩","デート"];
+function ttOf(d){return Object.entries(L.tasks).filter(([,t])=>t.t==="tt"&&t.date===d)}
+let dDate=today(),dWho="all";
+function lanes(bl){bl.sort((x,y)=>x.s-y.s||y.e-x.e);let cl=[],end=-1;
+  const close=()=>{const n=Math.max(...cl.map(b=>b.lane))+1;cl.forEach(b=>b.n=n);cl=[]};
+  for(const b of bl){if(b.s>=end&&cl.length)close();const used=cl.filter(c=>c.e>b.s).map(c=>c.lane);let l=0;while(used.includes(l))l++;b.lane=l;cl.push(b);end=Math.max(end,b.e)}
+  if(cl.length)close();return bl}
+function renderDay(){if(view!=="day")return;
+  const d=dDate,dd=parse(d),cols=dWho==="all"?["a","b"]:[dWho];
+  const S=+(L.ttS??7),E=+(L.ttE??24);
+  const per={a:[],b:[]};
+  for(const w of cols){const s=shOf(d,w);if(s&&s.start&&s.end&&!isOff(s.title)){let st=toMin(s.start),en=toMin(s.end);if(en<=st)en=1440;per[w].push({k:"sh",id:sid(d,w),s:st,e:en,title:s.title,lab:`${s.start}–${s.end}`})}}
+  for(const [id,t] of ttOf(d)){const st=toMin(t.start);let en=t.end?toMin(t.end):st+60;if(en<=st)en=Math.min(1440,st+30);
+    for(const w of (t.who==="both"?["a","b"]:[t.who]))if(cols.includes(w))per[w].push({k:"tt",id,s:st,e:en,title:t.title,lab:`${t.start}–${t.end}`,t})}
+  let lo=S*60,hi=E*60;for(const w of cols)for(const b of per[w]){lo=Math.min(lo,Math.floor(b.s/60)*60);hi=Math.max(hi,Math.ceil(b.e/60)*60)}hi=Math.min(hi,1440);
+  const H=(hi-lo)*MPX,tdDone=id=>{const r=L.tasks[id];return r&&r.done};
+  let h=`<div class="dnav"><button id="dPrev" aria-label="前の日">‹</button><label>${dd.getMonth()+1}月${dd.getDate()}日（${"日月火水木金土"[dd.getDay()]}）<small>${d===today()?"今日":d===addDays(today(),1)?"明日":""}</small><input type="date" id="dPick" value="${d}" aria-label="日付を選ぶ"></label><button class="td" id="dToday">今日</button><button id="dNext" aria-label="次の日">›</button></div>
+   <div class="dtop"><div class="seg">${[["all","ふたり"],["a",L.meta.a],["b",L.meta.b]].map(([k,l])=>`<button type="button" data-dw="${k}" aria-pressed="${dWho===k}">${esc(l)}</button>`).join("")}</div>
+   <select id="dRange" aria-label="表示する時間帯">${[[6,24],[7,24],[8,22],[9,23],[0,24]].map(([a,b])=>`<option value="${a}-${b}"${a===S&&b===E?" selected":""}>${a}時〜${b}時</option>`).join("")}</select></div>
+   <div class="colh" style="grid-template-columns:repeat(${cols.length},minmax(0,1fr))">${cols.map(w=>{const s=shOf(d,w);return `<div style="--c:${col(w)}"><b>${esc(nm(w))}</b>${s?isOff(s.title)?`<span class="off">${esc(s.title)}</span>`:esc(shLabel(s)):"シフト未入力"}</div>`}).join("")}</div>
+   ${bothOff(d)&&cols.length===2?`<p class="note" style="margin:0 0 6px 44px;color:light-dark(#166534,#86efac);font-weight:700">ふたりとも休みの日です</p>`:""}
+   <div class="tlw"><div class="tlo"><div class="tl" style="height:${H}px;background-position:0 0">`;
+  for(let m=lo;m<=hi;m+=60)h+=`<span class="hr" style="top:${(m-lo)*MPX}px">${m/60}:00</span>`;
+  cols.forEach((w,i)=>{const bl=lanes(per[w]);
+    h+=`<div class="col" data-col="${w}" style="left:${i*100/cols.length}%;width:${100/cols.length}%">`+bl.map(b=>{const top=(b.s-lo)*MPX,ht=Math.max(22,(b.e-b.s)*MPX-2),wd=100/b.n;
+      const st=`top:${top}px;height:${ht}px;left:calc(${b.lane*wd}% + 3px);width:calc(${wd}% - 6px);right:auto`;
+      if(b.k==="sh")return `<button class="blk sh" data-shopen="${d}" style="${st}"><b>${esc(b.title)}</b><i>${esc(b.lab)}</i></button>`;
+      const t=b.t,cc=t.who==="a"?"var(--a)":t.who==="b"?"var(--b)":"var(--both)",dn=t.ref&&tdDone(t.ref);
+      return `<button class="blk${dn?" done":""}" data-ttop="${esc(b.id)}" style="${st};background:${cc}"><b>${t.ref?(dn?"✓ ":"☐ "):""}${esc(t.title)}</b>${ht>34?`<i>${esc(b.lab)}${t.who==="both"&&cols.length===1?"・ふたり":""}</i>`:""}</button>`}).join("")+`</div>`});
+  if(d===today()){const nm_=new Date().getHours()*60+new Date().getMinutes();if(nm_>=lo&&nm_<=hi)h+=`<div class="now" style="top:${(nm_-lo)*MPX}px"></div>`}
+  h+=`</div></div></div><p class="note" style="margin:6px 0 0 44px">空いている時間をタップすると予定を追加できます。斜線はシフトです。</p>`;
+  // その日のタスク
+  const sched={};for(const [,t] of Object.entries(L.tasks))if(t.t==="tt"&&t.ref)(sched[t.ref]=sched[t.ref]||[]).push(t);
+  const dayT=Object.entries(L.tasks).filter(([,t])=>!t.t&&!t.done&&t.due&&(t.due===d||(d===today()&&t.due<d))).sort((x,y)=>x[1].due.localeCompare(y[1].due));
+  h+=`<div class="dsub">この日が期限のタスク<span>${dayT.length}件</span></div>`;
+  h+=dayT.map(([id,t])=>{const sc=(sched[id]||[]).filter(x=>x.date===d)[0];return `<div class="ut" style="--c:${col(t.who)}"><span class="tt">${esc(t.title)}<small>${esc(nm(t.who))}${t.due<d?`・<span style="color:var(--red)">期限切れ ${md(t.due)}</span>`:""}</small></span>${sc?`<button data-ttop="${esc(Object.entries(L.tasks).find(([,x])=>x===sc)[0])}">⏱ ${esc(sc.start)}</button>`:`<button data-sched="${esc(id)}">⏱ 時間を決める</button>`}</div>`}).join("")||`<p class="note">この日が期限のタスクはありません。</p>`;
+  const soon=Object.entries(L.tasks).filter(([,t])=>!t.t&&!t.done&&t.due&&t.due>d&&t.due<=addDays(d,7)).filter(([id])=>!(sched[id]||[]).length).slice(0,8);
+  if(soon.length)h+=`<div class="dsub">1週間以内のタスク<span>この日にやるなら時間を決めます</span></div>`+soon.map(([id,t])=>`<div class="ut" style="--c:${col(t.who)}"><span class="tt">${esc(t.title)}<small>${esc(nm(t.who))}・${md(t.due)}まで</small></span><button data-sched="${esc(id)}">⏱ この日に</button></div>`).join("");
+  h+=`<button class="madd" id="dAdd" style="margin-top:12px">＋ 予定を追加</button>`;
+  $("day").innerHTML=h}
+let tc=null,tWho="both";
+function tsegs(){$("tWho").innerHTML=["a","b","both"].map(w=>`<button type="button" data-tw="${w}" aria-pressed="${tWho===w}">${esc(nm(w))}</button>`).join("")}
+$("tQ").innerHTML=QCH.map(q=>`<button type="button" data-tq="${q}">${q}</button>`).join("");
+function openTT(id,pre={}){tc=id;const t=id?L.tasks[id]:Object.assign({title:"",who:dWho==="all"?"both":dWho,date:dDate,start:"10:00",end:"11:00",note:"",ref:""},pre);
+  $("tH").textContent=id?"予定を編集":"予定を追加";$("tT").value=t.title;$("tS").value=t.start;$("tE").value=t.end||"";$("tD").value=t.date;$("tN").value=t.note||"";tWho=t.who;tsegs();
+  const open=Object.entries(L.tasks).filter(([k,x])=>!x.t&&(!x.done||k===t.ref)).sort((x,y)=>(x[1].due||"9").localeCompare(y[1].due||"9"));
+  $("tRef").innerHTML=`<option value="">つながない</option>`+open.map(([k,x])=>`<option value="${esc(k)}"${k===t.ref?" selected":""}>${esc(x.title.slice(0,30))}</option>`).join("");
+  const r=t.ref&&L.tasks[t.ref];$("tInfo").innerHTML=r?`つないだタスク：${esc(r.title)}${r.done?"（完了済み）":` <button type="button" class="lnk" id="tDone">このタスクを完了にする</button>`}`:"";
+  $("tDel").style.display=id?"":"none";$("tedit").classList.add("show")}
+$("tedit").addEventListener("click",e=>{if(e.target.id==="tedit"){$("tedit").classList.remove("show");return}const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.tw){tWho=b.dataset.tw;tsegs()}
+  else if(b.dataset.tq){$("tT").value=b.dataset.tq}
+  else if(b.id==="tDone"){const t=L.tasks[tc];if(t&&t.ref&&L.tasks[t.ref]&&!L.tasks[t.ref].done)toggle(t.ref);$("tedit").classList.remove("show")}});
+$("tRef").onchange=()=>{const r=L.tasks[$("tRef").value];if(r&&!$("tT").value.trim())$("tT").value=r.title;if(r&&r.who)tWho=r.who,tsegs()};
+$("tCancel").onclick=()=>$("tedit").classList.remove("show");
+$("tSave").onclick=()=>{const title=$("tT").value.trim();if(!title){$("tT").focus();return}
+  let st=$("tS").value||"10:00",en=$("tE").value;if(!en||toMin(en)<=toMin(st))en=toHM(toMin(st)+60);
+  const old=tc?L.tasks[tc]:{};
+  putTask(tc||("tt_"+uid()),Object.assign({},old,{t:"tt",title,who:tWho,date:$("tD").value||dDate,start:st,end:en,note:$("tN").value,ref:$("tRef").value,by:L.me,ts:Date.now()}));
+  if($("tD").value&&$("tD").value!==dDate)dDate=$("tD").value;
+  $("tedit").classList.remove("show");toast("保存しました")};
+$("tDel").onclick=()=>{const d=$("tDel");if(d.dataset.sure){delTask(tc);$("tedit").classList.remove("show");d.dataset.sure="";d.textContent="削除";toast("削除しました")}
+  else{d.dataset.sure="1";d.textContent="もう一度押すと削除";setTimeout(()=>{d.dataset.sure="";d.textContent="削除"},3000)}};
+document.addEventListener("click",e=>{
+  const col_=e.target.closest(".col");if(col_&&!e.target.closest(".blk")&&view==="day"){const r=col_.getBoundingClientRect();
+    const lo=+(document.querySelector("#day .hr")||{}).textContent.split(":")[0]*60;
+    let m=lo+Math.floor((e.clientY-r.top)/MPX/30)*30;openTT(null,{who:dWho==="all"?col_.dataset.col:dWho,start:toHM(m),end:toHM(m+60)});return}
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.dw){dWho=b.dataset.dw;renderDay()}
+  else if(b.id==="dPrev"||b.id==="dNext"){dDate=addDays(dDate,b.id==="dNext"?1:-1);renderDay()}
+  else if(b.id==="dToday"){dDate=today();renderDay()}
+  else if(b.id==="dAdd"){openTT(null)}
+  else if(b.dataset.ttop){openTT(b.dataset.ttop)}
+  else if(b.dataset.shopen){openShift(b.dataset.shopen)}
+  else if(b.dataset.sched){const t=L.tasks[b.dataset.sched];openTT(null,{title:t.title,who:t.who,ref:b.dataset.sched})}
+  else if(b.dataset.goday){dDate=b.dataset.goday;view="day";render();scrollTo(0,0)}
+});
+document.addEventListener("change",e=>{if(e.target.id==="dPick"&&e.target.value){dDate=e.target.value;renderDay()}
+  else if(e.target.id==="dRange"){const[a,b]=e.target.value.split("-").map(Number);L.ttS=a;L.ttE=b;saveL();renderDay()}});
+setInterval(()=>{if(view==="day"&&dDate===today()&&!document.querySelector(".sheet.show"))renderDay()},60000);
 
 // ---- log view ----
 let lgW="all";
