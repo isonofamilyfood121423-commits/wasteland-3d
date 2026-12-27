@@ -6,6 +6,8 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#2b2d42">
 <title>ふたりのタスク</title>
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="ふたりの部屋">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -40,11 +42,12 @@ header h1{margin:0;font-size:22px;font-weight:900;flex:1;line-height:1.2}
 .chip{flex:none;border:2px solid var(--line);background:var(--card);border-radius:20px;padding:6px 14px;font-size:14px;font-weight:700;min-height:40px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chip .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.top h1{white-space:nowrap;font-size:clamp(16px,4.9vw,22px)}
 </style>
 <header>
   <div class="top"><h1>ふたりのタスク</h1><span class="sync" id="sync">この端末のみ</span><button class="gear" id="openLog" aria-label="作業ログ" style="font-size:18px">🕘</button><button class="gear" id="openSet" aria-label="設定">⚙</button></div>
   <div class="stats" id="stats"></div>
-  <div class="vsw" role="tablist"><button data-view="tasks" aria-pressed="true">タスク</button><button data-view="tw" aria-pressed="false">つぶやき<i class="bdg" id="twB" hidden></i></button><button data-view="plan" aria-pressed="false">まとめ</button><button data-view="day" aria-pressed="false">1日</button><button data-view="shift" aria-pressed="false">シフト</button><button data-view="cal" aria-pressed="false">カレンダー</button><button data-view="money" aria-pressed="false">お金</button></div>
+  <div class="vsw" role="tablist"><button data-view="tasks" aria-pressed="true">タスク</button><button data-view="tw" aria-pressed="false">つぶやき<i class="bdg" id="twB" hidden></i></button><button data-view="room" aria-pressed="false">部屋</button><button data-view="plan" aria-pressed="false">まとめ</button><button data-view="day" aria-pressed="false">1日</button><button data-view="shift" aria-pressed="false">シフト</button><button data-view="cal" aria-pressed="false">カレンダー</button><button data-view="money" aria-pressed="false">お金</button></div>
 </header>
 <style>
 .srch{max-width:760px;margin:0 auto;padding:10px max(4vw,14px) 0;position:relative}
@@ -200,7 +203,7 @@ button.lgr em{flex:none;font-style:normal;color:var(--sub);font-weight:900;paddi
 </div></div>
 <style>
 #money{max-width:760px;margin:0 auto;padding:12px max(4vw,14px) calc(40px + env(safe-area-inset-bottom));display:none}
-body.mv #money,body.cv #cal,body.sv #shift,body.pv #plan,body.dv #day,body.tv #tw{display:block}body.tv #twC{display:block}body:is(.mv,.cv,.sv,.pv,.dv,.tv) :is(#list,.add,#who,#cats,.srch){display:none}
+body.mv #money,body.cv #cal,body.sv #shift,body.pv #plan,body.dv #day,body.tv #tw{display:block}body.tv #twC{display:block}body.rv #room{display:block}body:is(.mv,.cv,.sv,.pv,.dv,.tv,.rv) :is(#list,.add,#who,#cats,.srch){display:none}
 .sum{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
 .sum h3{margin:0 0 2px;font-size:14px;color:var(--sub)}
 .big{font-size:clamp(28px,8vw,38px);font-weight:900;line-height:1.15;white-space:nowrap}
@@ -351,6 +354,37 @@ body.mv #money,body.cv #cal,body.sv #shift,body.pv #plan,body.dv #day,body.tv #t
 #twP{flex:none;min-height:46px}
 #twN{display:block;text-align:right;font-size:12px;color:var(--sub)}#twN:empty{display:none}
 </style>
+<style>
+#room{display:none;position:relative;height:var(--rh,70vh);min-height:380px;overflow:hidden;background:#efe6d8;color:#2f2a33;user-select:none;-webkit-user-select:none}
+#room.nt{color:#f3f1ea}
+body.rfull #room{position:fixed;inset:0;height:100dvh;z-index:9}body.rfull{overflow:hidden}
+#rC{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.rtop{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;padding:calc(8px + env(safe-area-inset-top)*var(--fs,0)) 14px 0;pointer-events:none}
+.rtop>*{flex:1;font-size:14px;font-weight:700}.rtop b{flex:none;font-size:34px;font-weight:900;line-height:1.2;font-variant-numeric:tabular-nums}
+#rW{pointer-events:auto;border:0;background:none;color:inherit;text-align:right;min-height:44px;padding:0}
+.rlb{position:absolute;left:0;top:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;will-change:transform}
+.rlb i{font-style:normal;font-size:12px;font-weight:900;color:#fff;background:var(--c);border-radius:10px;padding:1px 9px;white-space:nowrap}
+.rlb p{margin:0 0 5px;background:#fffdf8;color:#2f2a33;border-radius:14px;padding:5px 10px;font-size:12.5px;line-height:1.4;font-weight:700;width:max-content;max-width:158px;box-shadow:0 2px 8px #0003;overflow-wrap:anywhere}
+.rbot{position:absolute;left:0;right:0;bottom:0;padding:0 12px calc(8px + env(safe-area-inset-bottom));pointer-events:none}
+.rst{background:light-dark(#fffdf8ee,#1f222cee);color:var(--ink);border-radius:14px;padding:8px 13px;margin-bottom:8px;font-size:14px;line-height:1.7}
+.rst b{color:var(--c);margin-right:7px}
+.rbt{display:flex;gap:7px}.rbt button{pointer-events:auto;flex:1;min-height:52px;border:0;border-radius:14px;background:light-dark(#fffdf8ee,#1f222cee);color:var(--ink);font-weight:700;font-size:12px;line-height:1.3;padding:4px 2px}
+.rbt button span{display:block;font-size:18px}.rbt button.on{background:var(--ink);color:var(--bg)}
+#rMsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;font-weight:700}#rMsg[hidden]{display:none}
+.nwr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.nwr span{flex:1}.nwr .btn{flex:none;min-height:44px}
+.nwc{border:2px solid var(--both);border-radius:14px;padding:12px 14px;margin-bottom:12px}.nwc b{display:block;font-size:17px;margin-bottom:8px}
+</style>
+<section id="room"><canvas id="rC" aria-label="ふたりの部屋"></canvas><div class="rlb" id="rLa" style="--c:var(--a)"></div><div class="rlb" id="rLb" style="--c:var(--b)"></div>
+  <div class="rtop"><span id="rD"></span><b id="rT"></b><button type="button" id="rW"></button></div>
+  <div class="rbot"><div class="rst" id="rS"></div><div class="rbt"><button type="button" id="rCall"><span>🔔</span>呼ぶ</button><button type="button" id="rFol"><span>🎥</span>追う</button><button type="button" id="rNow"><span>✊</span>いまやる</button><button type="button" id="rFull"><span>⛶</span>全画面</button><button type="button" id="rOpt"><span>⚙</span>設定</button></div></div>
+  <div id="rMsg">部屋を準備しています…</div></section>
+<div class="sheet" id="rnow"><div class="pane"><h2>いまやる</h2><div id="nwL"></div></div></div>
+<div class="sheet" id="ropt"><div class="pane"><h2>部屋の設定</h2>
+  <div class="f"><label for="oW">窓の外の天気</label><select id="oW"><option value="auto">自動（実際の天気）</option><option value="sun">晴れ</option><option value="cloud">くもり</option><option value="rain">雨</option><option value="snow">雪</option></select></div>
+  <div class="f"><label for="oC">天気を調べる場所</label><select id="oC"></select></div>
+  <p class="note">天気は Open-Meteo.com のデータです。選んだ都市の位置だけを送り、この端末の現在地は使いません。</p>
+  <div class="f"><span class="lb">ホーム画面から部屋を開く</span><p class="note" style="margin-top:0">1. 下の「準備する」を押す<br>2. iPhoneは共有ボタン、Androidは右上の「︙」から「ホーム画面に追加」を選ぶ<br>共有リンクを含むので、追加したアイコンのリンクはほかの人に送らないでください。</p><button type="button" class="btn ghost" id="oH">準備する</button></div>
+</div></div>
 <section id="tw"><div id="twL"></div></section>
 <div id="twC"><div class="in"><div id="twM" hidden><span id="twMt"></span><button type="button" id="twX">やめる</button></div>
   <div class="r"><textarea id="twT" maxlength="280" rows="1" aria-label="つぶやき" placeholder="いまどうしてる？"></textarea><button type="button" class="btn" id="twP">つぶやく</button></div><span id="twN"></span></div></div>
@@ -483,7 +517,7 @@ function delTask(id,opt={}){const old=L.tasks[id];delete L.tasks[id];saveL();ren
   if(!opt.silent&&old&&old.t!=="log"&&old.t!=="cfg")addLog(old.t==="shift"?`シフト削除：${md(old.date)} ${nm(old.who)} ${old.title}`:old.t==="tt"?`予定を削除：${md(old.date)} ${old.start} ${old.title}（${nm(old.who)}）`:`削除：${old.title}${old.t==="money"?`（${yen(old.amount)}）`:""}`,"del")}
 // ---- activity log & LINE notify ----
 const md=s=>{if(!s)return"なし";const d=parse(s);return`${d.getMonth()+1}/${d.getDate()}`};
-function descChange(o,n,opt){if(["log","cfg","memo","tw","rx"].includes(n.t))return"";const T=n.title;
+function descChange(o,n,opt){if(["log","cfg","memo","tw","rx","now"].includes(n.t))return"";const T=n.title;
   if(n.t==="tt")return o?(o.title===n.title&&o.start===n.start&&o.end===n.end&&o.date===n.date&&o.who===n.who&&(o.note||"")===(n.note||"")&&(o.ref||"")===(n.ref||"")?"":`予定を変更：${md(n.date)} ${n.start}-${n.end} ${T}（${nm(n.who)}）`):`予定を追加：${md(n.date)} ${n.start}-${n.end} ${T}（${nm(n.who)}）`;
   if(n.t==="shift")return o?`シフト変更：${md(n.date)} ${nm(n.who)} ${o.title}→${shLabel(n)}`:`シフト追加：${md(n.date)} ${nm(n.who)} ${shLabel(n)}`;
   if(n.t==="money"){if(!o)return`お金を追加：${T} ${yen(n.amount)}`;
@@ -564,7 +598,7 @@ function render(){
   if(all.some(([,t])=>t.sample))h+=`<div class="sample">※最初に入っているのはサンプルです <button class="lnk" id="clrSample">サンプルを消す</button></div>`;
   $("list").innerHTML=h;
   const w=$("addWho");w.textContent=nm(addWho);w.style.background=col(addWho);
-  renderMoney();renderCal();renderShift();renderPlan();renderDay();renderTw();
+  renderMoney();renderCal();renderShift();renderPlan();renderDay();renderTw();renderRoom();
   if($("edit").classList.contains("show")&&!mmEd)renderMemos();if($("logs").classList.contains("show"))renderLogs();
   $("addDue").innerHTML=[["","期限なし"],[today(),"今日"],[addDays(today(),1),"明日"],[addDays(today(),7),"1週間後"]].map(([v,l])=>`<button type="button" data-due="${v}" aria-pressed="${addDueSel===v}">${l}</button>`).join("")+`<button type="button" id="moreAdd">詳しく入力…</button>`;
 }
@@ -701,8 +735,9 @@ const yen=n=>Math.round(+n||0).toLocaleString("ja-JP")+"円";
 let view="tasks";
 function mAll(){return Object.entries(L.tasks).filter(([,t])=>t.t==="money")}
 function renderMoney(){
-  for(const [c,v] of [["mv","money"],["cv","cal"],["sv","shift"],["pv","plan"],["dv","day"],["tv","tw"]])document.body.classList.toggle(c,view===v);
+  for(const [c,v] of [["mv","money"],["cv","cal"],["sv","shift"],["pv","plan"],["dv","day"],["tv","tw"],["rv","room"]])document.body.classList.toggle(c,view===v);
   document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===view));
+  {const v=document.querySelector(".vsw"),b=v.querySelector("[aria-pressed=true]");if(b&&renderMoney.v!==view){renderMoney.v=view;v.scrollLeft=b.offsetLeft-v.offsetLeft-v.clientWidth/2+b.offsetWidth/2}}
   if(view!=="money")return;
   const it=mAll(),by=k=>it.filter(([,m])=>m.kind===k).sort((x,y)=>(x[1].due||"9999").localeCompare(y[1].due||"9999")||(x[1].ord||0)-(y[1].ord||0));
   const sum=(a,f=()=>true)=>a.filter(([,m])=>f(m)).reduce((s,[,m])=>s+(+m.amount||0),0);
@@ -1041,6 +1076,77 @@ $("twL").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
   else if(D.twd){if(D.sure)twDel(D.twd);else{D.sure="1";b.textContent="もう一度押すと削除";setTimeout(()=>{if(b.isConnected){delete D.sure;b.textContent="削除"}},3000)}}});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){twIn=false;renderTw()}});
 setInterval(()=>{if(view==="tw"&&!document.hidden&&!document.querySelector("[data-sure]"))renderTw()},60000);
+
+// ---- 部屋（2人の分身が暮らす3Dの部屋。描画は room.js） ----
+const CITY={"福岡":[33.59,130.4],"久留米":[33.32,130.51],"北九州":[33.88,130.88],"佐賀":[33.26,130.3],"熊本":[32.8,130.71],"大分":[33.24,131.61],"長崎":[32.75,129.88],"広島":[34.39,132.46],"大阪":[34.69,135.5],"東京":[35.68,139.76]};
+let rm=null,rmLoad=0,rmCmd={},rmFol=0,rmWx="sun",rmWxT=0,rmDone=null,rmLab={};
+const hs=x=>{let h=2166136261;for(const c of x)h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>13;h=Math.imul(h,1540483477);return(h^h>>>15)>>>0};
+const OUT=/内見|役所|歯|病院|クリニック|買い物|買い出し|移動|外出|外食|デート|旅行|ジム|美容|ランチ|ディナー|出勤|仕事|駅|映画|散歩|立ち?会|引き?渡|鍵/;
+const moveN=()=>Object.values(L.tasks).filter(t=>!t.t&&!t.done&&t.cat==="引っ越し").length;
+const nowOf=w=>{const n=L.tasks["now_"+w],t=n&&L.tasks[n.ref];return t&&!t.done&&Date.now()-n.ts<4*36e5?{n,t}:null};
+// だれが今どこで何をしているか。予定と時刻だけで決めるので、2人の端末で同じ暮らしが見える
+function rmAct(w,other){const N=new Date(),d=today(),m=N.getHours()*60+N.getMinutes(),h=m/60,T=Object.values(L.tasks);
+  const c=rmCmd[w],in_=(s,e,x)=>{const a=toMin(s),b=toMin(e);return b>a?x>=a&&x<b:x>=a||x<b};
+  const nw=nowOf(w);if(nw)return{spot:nw.t.cat==="引っ越し"?"boxes":nw.t.cat==="家事"?"kitchen":"desk",text:`「${nw.t.title}」に取り組み中`,since:nw.n.ts};
+  const ev=T.find(t=>t.t==="tt"&&t.date===d&&(t.who===w||t.who==="both")&&t.start&&t.end&&toMin(t.start)<=m&&m<toMin(t.end));
+  if(ev){const o=OUT.test(ev.title);return{out:o,spot:o?"door":/料理|ご?飯|食事|洗い物/.test(ev.title)?"kitchen":/寝|睡眠/.test(ev.title)?"bed":/荷造り|箱詰|片付|掃除/.test(ev.title)?"boxes":/本|読書|休憩|テレビ|動画/.test(ev.title)?"sofa":"desk",text:`${ev.title}（〜${ev.end}）${o?"で外出中":""}`}}
+  const s=L.tasks[sid(d,w)],y=L.tasks[sid(addDays(d,-1),w)];
+  if(s&&s.start&&s.end&&m>=toMin(s.start)&&(toMin(s.end)<=toMin(s.start)||m<toMin(s.end))||y&&y.start&&y.end&&toMin(y.end)<=toMin(y.start)&&m<toMin(y.end)){const k=s&&s.start&&m>=toMin(s.start)?s:y;return{out:true,spot:"door",text:`お仕事中（〜${k.end}）`}}
+  if(c&&c.until>Date.now())return c;
+  const dn=T.filter(t=>!t.t&&t.done&&t.by===w&&t.doneAt&&Date.now()-t.doneAt<6e5).sort((a,b)=>b.doneAt-a.doneAt)[0];
+  if(dn)return{spot:"sofa",text:`「${dn.title}」を完了！ひと休み中`};
+  if(h<7)return{spot:"bed",text:"眠っています"};
+  const sl=Math.floor(m/40),nx=s&&s.start&&toMin(s.start)>m&&toMin(s.start)-m<=60;if(nx)return{spot:"kitchen",text:`出勤前のひと息（${s.start}から）`};
+  const TX={desk:"パソコンで作業しています",sofa:"ソファで本を読んでいます",kitchen:"コーヒーを飲んでいます",window:"窓の外を眺めています",kotatsu:rmKo()?"こたつで温まっています":"テーブルでくつろいでいます",boxes:"引っ越しの荷造りをしています"};
+  const op=["sofa","desk","kitchen","window","kotatsu",...(moveN()?["boxes"]:[])].filter(x=>!(other&&x==="desk"&&other.spot==="desk"));const sp=op[hs(d+sl+w)%op.length];return{spot:sp,text:TX[sp],idle:true}}
+const rmKo=()=>[11,12,1,2,3].includes(new Date().getMonth()+1);
+function rmStates(){const a=rmAct("a",null),b=rmAct("b",a);
+  // 2人とも手が空いているときは、夜はいつも、昼はときどき一緒に過ごす
+  if(a.idle&&b.idle){const N=new Date(),sl=Math.floor((N.getHours()*60+N.getMinutes())/40),d=today();if(N.getHours()>=19||hs(d+sl)%3===0){const k=hs(d+"t"+sl)%2;a.spot=b.spot=k?"sofa":"kotatsu";a.text=b.text=k?"ソファでくつろいでいます":rmKo()?"こたつで温まっています":"テーブルでくつろいでいます"}}
+  if(a.spot==="desk"&&b.spot==="desk"&&!a.out&&!b.out){b.spot="kotatsu";b.pose="table"}return{a,b}}
+function rmWeather(){const m=L.wx||"auto";if(m!=="auto"){rmWx=m;return}if(Date.now()-rmWxT<18e5)return;rmWxT=Date.now();const c=CITY[L.wxC]||CITY["福岡"];
+  fetch(`https://api.open-meteo.com/v1/forecast?latitude=${c[0]}&longitude=${c[1]}&current=weather_code&timezone=Asia%2FTokyo`).then(r=>r.json()).then(j=>{const k=j.current.weather_code;rmWx=k<=2?"sun":k<=48?"cloud":(k>=71&&k<=77||k===85||k===86)?"snow":"rain";renderRoom()}).catch(()=>{rmWxT=Date.now()-15e5})}
+function rmFit(){const f=document.body.classList.contains("rfull");$("room").style.setProperty("--rh",Math.max(380,innerHeight-document.querySelector("header").offsetHeight)+"px");$("room").style.setProperty("--fs",f?1:0);if(rm)rm.resize()}
+function renderRoom(){const on=view==="room"&&!document.hidden;if(view!=="room")document.body.classList.remove("rfull");
+  if(!on){if(rm)rm.stop();return}
+  rmFit();rmWeather();const st=rmStates(),N=new Date(),h=N.getHours()+N.getMinutes()/60,n=moveN();
+  $("rD").textContent=`${N.getMonth()+1}/${N.getDate()}(${"日月火水木金土"[N.getDay()]})`;$("rT").textContent=`${N.getHours()}:${pad(N.getMinutes())}`;$("rW").textContent={sun:h<6||h>18.3?"晴れ 🌙":"晴れ ☀️",cloud:"くもり ☁️",rain:"雨 🌧️",snow:"雪 ⛄"}[rmWx];
+  $("room").classList.toggle("nt",h<6||h>17.8);
+  $("rS").innerHTML=["a","b"].map(w=>`<div style="--c:${col(w)}"><b>${esc(nm(w))}</b>${esc(st[w].text)}</div>`).join("");
+  $("rFol").classList.toggle("on",!!rmFol);$("rFol").lastChild.textContent=rmFol?nm("ab"[rmFol-1]):"追う";$("rNow").classList.toggle("on",!!nowOf(L.me));$("rFull").lastChild.textContent=document.body.classList.contains("rfull")?"もどす":"全画面";
+  for(const w of "ab"){const t=Object.values(L.tasks).filter(t=>t.t==="tw"&&t.who===w&&!t.del&&Date.now()-t.ts<432e5&&!veiled(t)).sort((x,y)=>y.ts-x.ts)[0],e=$("rL"+w),k=t?t.note.replace(/\s+/g," "):"";const h_=(k&&st[w].spot!=="bed"?`<p>${esc([...k].slice(0,22).join(""))}${[...k].length>22?"…":""}</p>`:"")+`<i>${esc(nm(w))}${st[w].spot==="bed"?" 💤":""}</i>`;if(rmLab[w]!==h_){rmLab[w]=h_;e.innerHTML=h_}}
+  if($("rnow").classList.contains("show"))renderNow();
+  if(!rm){if(!rmLoad){rmLoad=1;const s=document.createElement("script");s.src="room.js?v=1";s.onload=()=>{try{rm=FutariRoom.create($("rC"),{low:(navigator.deviceMemory||8)<=4,onPick:rmPick,onFrame:rmLabels});$("rMsg").hidden=true;renderRoom()}catch(e){$("rMsg").textContent="この端末では3Dを表示できませんでした。ほかのタブはそのまま使えます。"}};
+      s.onerror=()=>{rmLoad=0;s.remove();$("rMsg").textContent="部屋を読み込めませんでした。通信を確認して、もう一度「部屋」を押してください。"};document.body.append(s)}return}
+  const g=N.getMonth()+1,D=N.getDate();rm.setState({hour:h,wx:rmWx,boxes:Math.min(8,n),quilt:rmKo(),mochi:g===12&&D>=28||g===1&&D<=7,date:{m:g,d:D,w:N.getDay()},a:st.a,b:st.b});rm.follow(rmFol?"ab"[rmFol-1]:null);
+  // 新しく完了したタスクがあれば、完了した人がばんざいする
+  const dn=new Map(Object.entries(L.tasks).filter(([,t])=>!t.t&&t.done&&t.doneAt&&Date.now()-t.doneAt<6e5));for(const [id,t] of dn)if(!rmDone||!rmDone.has(id))if(t.by==="a"||t.by==="b")rm.act(t.by,"cheer",4);rmDone=dn;
+  rm.start()}
+function rmLabels(){const q={};for(const w of "ab"){const p=rm.project(w),e=$("rL"+w);if(!p){e.style.visibility="hidden";continue}e.style.visibility="";const W=e.offsetWidth,H=e.offsetHeight,cw=$("rC").clientWidth;q[w]={e,x:Math.min(cw-W-4,Math.max(4,p.x-W/2)),y:Math.max(56,p.y-H),W,H}}
+  if(q.a&&q.b){const[u,l]=q.a.y<=q.b.y?[q.a,q.b]:[q.b,q.a];if(u.x<l.x+l.W+4&&l.x<u.x+u.W+4&&u.y+u.H>l.y-3)u.y=Math.max(4,l.y-u.H-4)}
+  for(const w in q)q[w].e.style.transform=`translate(${q[w].x.toFixed(1)}px,${q[w].y.toFixed(1)}px)`}
+const rmHome=w=>{const s=rmStates()[w];return!s.out};
+function rmSend(w,spot,text,sec){rmCmd[w]={spot,text,until:Date.now()+sec*1000};setTimeout(renderRoom,sec*1000+50)}
+function rmPick(p){if(p.who){const w=p.who;if(rmStates()[w].spot==="bed"){toast(`${nm(w)}は眠っています`);return}rm.act(w,"wave",2.5);return}
+  const order=[L.me,oth()].filter(w=>rmHome(w)&&!nowOf(w));if(!order.length){toast("いまは家にいません");return}
+  const w=rmFol&&order.includes("ab"[rmFol-1])?"ab"[rmFol-1]:order[0],T={bed:"ベッドでごろごろしています",sofa:"ソファで本を読んでいます",kotatsu:"ひと息ついています",desk:"パソコンの前にいます",kitchen:"コーヒーを飲んでいます",window:"窓の外を眺めています",boxes:"段ボールを運んでいます"};rmSend(w,p.spot,T[p.spot],90);renderRoom()}
+$("rCall").onclick=()=>{const h=["a","b"].filter(w=>rmHome(w)&&!nowOf(w)),o=["a","b"].filter(w=>!h.includes(w));h.forEach(w=>rmSend(w,"front","呼ばれてやって来ました",25));renderRoom();if(o.length)toast(o.map(w=>`${nm(w)}は${nowOf(w)?"作業中":"外出中"}`).join("、")+"です")};
+$("rFol").onclick=()=>{rmFol=(rmFol+1)%3;renderRoom()};
+$("rFull").onclick=()=>{document.body.classList.toggle("rfull");renderRoom()};
+$("rW").onclick=$("rOpt").onclick=()=>{$("oW").value=L.wx||"auto";$("oC").innerHTML=Object.keys(CITY).map(c=>`<option>${c}</option>`).join("");$("oC").value=L.wxC||"福岡";$("ropt").classList.add("show")};
+$("oW").onchange=$("oC").onchange=()=>{L.wx=$("oW").value;L.wxC=$("oC").value;rmWxT=0;saveL();renderRoom()};
+$("oH").onclick=()=>{history.replaceState(null,"",(shared()?shareLink(L.me)+"&":"#")+"v=room");$("ropt").classList.remove("show");toast("準備できました。ホーム画面に追加してください")};
+function renderNow(){const n=nowOf(L.me),o=nowOf(oth()),td=addDays(today(),7),ls=Object.entries(L.tasks).filter(([id,t])=>!t.t&&!t.done&&(t.who===L.me||t.who==="both")&&!(n&&n.n.ref===id)).sort((x,y)=>(x[1].due||"9999").localeCompare(y[1].due||"9999")).slice(0,15);
+  $("nwL").innerHTML=`<p class="note" style="margin-top:0">始めると、部屋の${esc(nm(L.me))}が作業を始め、${esc(nm(oth()))}の画面にも伝わります（4時間で自動終了）。</p>`+(o?`<p class="note">${esc(nm(oth()))}は「${esc(o.t.title)}」に取り組み中です。</p>`:"")+(n?`<div class="nwc"><small>取り組み中</small><b>${esc(n.t.title)}</b><div class="acts"><button type="button" class="btn ghost" data-nwx="1">やめる</button><button type="button" class="btn" data-nwd="${esc(n.n.ref)}">完了した</button></div></div>`:"")+
+    (ls.length?ls.map(([id,t])=>`<div class="nwr"><span>${esc(t.title)}${t.due?`<br><small style="color:var(--sub)">${fmtDue(t.due)}</small>`:""}</span><button type="button" class="btn ghost" data-nws="${esc(id)}">始める</button></div>`).join(""):`<p class="empty">残っているタスクはありません</p>`)}
+$("rNow").onclick=()=>{renderNow();$("rnow").classList.add("show");$("rnow").firstElementChild.scrollTop=0};
+$("nwL").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const D=b.dataset,k="now_"+L.me;$("rnow").classList.remove("show");
+  if(D.nws&&L.tasks[D.nws]){delete rmCmd[L.me];putTask(k,{t:"now",title:L.tasks[D.nws].title.slice(0,200),who:L.me,ref:D.nws,ts:Date.now()},{silent:true});toast("始めました。応援しています")}
+  else if(D.nwx){delTask(k,{silent:true})}
+  else if(D.nwd){delTask(k,{silent:true});if(L.tasks[D.nwd])toggle(D.nwd)}});
+document.addEventListener("visibilitychange",()=>renderRoom());addEventListener("resize",()=>{if(view==="room")rmFit()});
+setInterval(()=>{if(view==="room")renderRoom()},15000);
+if(/[#&]v=room/.test(location.hash))view="room";
 
 // ---- log view ----
 let lgW="all";
