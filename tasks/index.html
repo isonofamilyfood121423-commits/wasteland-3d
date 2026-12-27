@@ -376,13 +376,14 @@ body.rfull #room{position:fixed;inset:0;height:100dvh;z-index:9}body.rfull{overf
 </style>
 <section id="room"><canvas id="rC" aria-label="ふたりの部屋"></canvas><div class="rlb" id="rLa" style="--c:var(--a)"></div><div class="rlb" id="rLb" style="--c:var(--b)"></div>
   <div class="rtop"><span id="rD"></span><b id="rT"></b><button type="button" id="rW"></button></div>
-  <div class="rbot"><div class="rst" id="rS"></div><div class="rbt"><button type="button" id="rCall"><span>🔔</span>呼ぶ</button><button type="button" id="rFol"><span>🎥</span>追う</button><button type="button" id="rNow"><span>✊</span>いまやる</button><button type="button" id="rFull"><span>⛶</span>全画面</button><button type="button" id="rOpt"><span>⚙</span>設定</button></div></div>
+  <div class="rbot"><div class="rst" id="rS"></div><div class="rbt"><button type="button" id="rCall"><span>🔔</span>呼ぶ</button><button type="button" id="rFol"><span>🎥</span>おまかせ</button><button type="button" id="rNow"><span>✊</span>いまやる</button><button type="button" id="rFull"><span>⛶</span>全画面</button><button type="button" id="rOpt"><span>⚙</span>設定</button></div></div>
   <div id="rMsg">部屋を準備しています…</div></section>
 <div class="sheet" id="rnow"><div class="pane"><h2>いまやる</h2><div id="nwL"></div></div></div>
 <div class="sheet" id="ropt"><div class="pane"><h2>部屋の設定</h2>
   <div class="f"><label for="oW">窓の外の天気</label><select id="oW"><option value="auto">自動（実際の天気）</option><option value="sun">晴れ</option><option value="cloud">くもり</option><option value="rain">雨</option><option value="snow">雪</option></select></div>
   <div class="f"><label for="oC">天気を調べる場所</label><select id="oC"></select></div>
   <p class="note">天気は Open-Meteo.com のデータです。選んだ都市の位置だけを送り、この端末の現在地は使いません。</p>
+  <div class="f"><span class="lb">つぶやくと、部屋の自分も動きます</span><p class="note" style="margin-top:0">例：筋トレ・腕立て・腹筋・スクワット・ストレッチ／料理・ごはん・コーヒー・ビール／ゲーム・勉強・読書・映画／お風呂・歯磨き・洗濯・掃除／おはよう・おやすみ・昼寝／いってきます・ただいま／疲れた・やったー・大好き<br>「〜したい」「明日〜」「〜？」のように、いましていないと分かるものでは動きません。</p></div>
   <div class="f"><span class="lb">ホーム画面から部屋を開く</span><p class="note" style="margin-top:0">1. 下の「準備する」を押す<br>2. iPhoneは共有ボタン、Androidは右上の「︙」から「ホーム画面に追加」を選ぶ<br>共有リンクを含むので、追加したアイコンのリンクはほかの人に送らないでください。</p><button type="button" class="btn ghost" id="oH">準備する</button></div>
 </div></div>
 <section id="tw"><div id="twL"></div></section>
@@ -1054,7 +1055,7 @@ function twSend(){const v=$("twT").value.trim();if(!v){$("twT").focus();return}
   $("twT").value="";twMode();$("twT").blur();if(!re)twW="all";
   putTask("tw_"+uid(),t,{silent:true});
   notify(q?`${nm(L.me)}が今日のお題に答えました`:`${nm(L.me)}の${re?"返信":"つぶやき"}：${v.replace(/\s+/g," ").slice(0,60)}${v.length>60?"…":""}`);
-  if(!re)scrollTo(0,0);toast(re?"返信しました":"つぶやきました")}
+  if(!re)scrollTo(0,0);const dr=!q&&doRule(v);toast(dr?`部屋の${nm(L.me)}：${dr[3]}`:re?"返信しました":"つぶやきました")}
 function twReact(id,x){const k=`rx_${id}_${L.me}`,o=L.tasks[k];twPick=null;if(!L.tasks[id])return;
   if(o&&o.title===x)delTask(k,{silent:true});else putTask(k,{t:"rx",title:x,who:L.me,ref:id,ts:Date.now()},{silent:true})}
 function twDel(id){const kids=Object.values(L.tasks).some(t=>t.t==="tw"&&t.ref===id),o=L.tasks[id];if(!o)return;
@@ -1079,17 +1080,46 @@ setInterval(()=>{if(view==="tw"&&!document.hidden&&!document.querySelector("[dat
 
 // ---- 部屋（2人の分身が暮らす3Dの部屋。描画は room.js） ----
 const CITY={"福岡":[33.59,130.4],"久留米":[33.32,130.51],"北九州":[33.88,130.88],"佐賀":[33.26,130.3],"熊本":[32.8,130.71],"大分":[33.24,131.61],"長崎":[32.75,129.88],"広島":[34.39,132.46],"大阪":[34.69,135.5],"東京":[35.68,139.76]};
-let rm=null,rmLoad=0,rmCmd={},rmFol=0,rmWx="sun",rmWxT=0,rmDone=null,rmLab={};
+const RF=[null,"a","b","all"];let rm=null,rmLoad=0,rmCmd={},rmFol=0,rmWx="sun",rmWxT=0,rmDone=null,rmLab={};
 const hs=x=>{let h=2166136261;for(const c of x)h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>13;h=Math.imul(h,1540483477);return(h^h>>>15)>>>0};
+// つぶやきの言葉 → 部屋での行動。上から順に最初に当てはまったものを使う [言葉, 場所, 動き, 文, 分]
+const DO=[
+  [/ただいま|帰宅|帰った|帰ってき|家(に)?着いた/,"front","wave","ただいま！帰ってきました",10],
+  [/おはよ|起きた|起床/,"kitchen","","おはよう。目覚めの一杯です",20],
+  [/行ってきま|いってきま|行ってくる|いってくる|出かけ|出掛け|出勤|家(を)?出(た|る)|電車|移動中/,"door","OUT","お出かけ中です",60],
+  [/腕立て|プッシュアップ/,"gym","pushup","腕立て伏せをしています"],[/スクワット|レッグ/,"gym","squat","スクワットをしています"],[/腹筋|シットアップ|クランチ/,"gym","situp","腹筋をしています"],[/ダンベル|アームカール/,"gym","curl","ダンベルで鍛えています"],
+  [/筋トレ|きんとれ|トレーニング|ベンチプレス|懸垂|プランク|鍛え|ワークアウト/,"gym","train","筋トレをしています",30],[/ヨガ|ストレッチ|柔軟|ラジオ体操/,"gym","stretch","体を伸ばしています"],
+  [/疲れ|つかれ|しんど|だる(い|っ|す)|眠(い|た)|ねむ|悲し|つら(い|た)|泣|へこ|落ち込/,"sofa","slump","ソファでぐったりしています"],
+  [/買い物|買い出し|スーパー|コンビニ|散歩|ジョギング|ランニング|ウォーキング|ジム|外食|カラオケ|映画館/,"door","OUT","お出かけ中です",60],
+  [/おやすみ|オヤスミ|寝(る|ます|よう)|就寝/,"bed","sleep","ぐっすり眠っています",480],[/昼寝|仮眠|二度寝|ごろごろ|ゴロゴロ/,"bed","sleep","すやすや寝ています",40],
+  [/風呂|シャワー|入浴|湯船/,"bath","bathe","お風呂でぽかぽかしています"],[/トイレ/,"toilet","sit","トイレにいます",6],[/歯磨き|歯みがき|洗顔|化粧|メイク|髭|ひげ|ドライヤー/,"wash","brush","洗面所で身だしなみを整えています",10],
+  [/洗濯|干し/,"balcony","hang","ベランダで洗濯物を干しています"],[/掃除|片付|片づ|そうじ/,"clean","clean","掃除機をかけています"],[/荷造り|段ボール|梱包|引っ越し準備/,"boxes","box","段ボールを運んでいます"],
+  [/料理|自炊|ごはん(を)?作|ご飯(を)?作|飯(を)?作|夕飯(を)?作|弁当(を)?作|炒め|煮込|洗い物|皿洗い/,"cook","cook","キッチンで料理しています"],
+  [/コーヒー|珈琲|紅茶|お茶|カフェ|ひと息/,"kitchen","coffee","温かい飲みものでひと息ついています"],[/ビール|乾杯|晩酌|ワイン|ハイボール|お酒|酒飲/,"kotatsu","table","乾杯しています"],
+  [/ごはん|ご飯|食べ|いただきます|ランチ|朝食|昼食|夕食|夕飯|晩飯|昼飯|朝飯|おやつ|お菓子|アイス|ラーメン|カレー|もぐもぐ|腹減|お腹すいた|おなかすいた/,"dining","eat","もぐもぐ食べています"],
+  [/ゲーム|鉄拳|APEX|エペ|スト6|スマブラ|モンハン|ポケモン|ランクマ|マリオ|スイッチ|プレステ/i,"desk","game","ゲームに熱中しています",40],[/勉強|作業|開発|プログラ|コード|編集|パソコン|仕事|在宅/,"desk","type","机に向かって集中しています",40],
+  [/読書|本(を)?読|漫画|マンガ|小説/,"sofa","read","ソファで本を読んでいます"],[/映画|テレビ|ドラマ|アニメ|動画|YouTube|ユーチューブ|ネトフリ|Netflix|配信/i,"sofa","phone","ソファでくつろいで見ています",40],
+  [/ダンス|踊|歌(う|い|っ)|最高|やった[ぁあー！!]|わーい|嬉し|うれし|勝った|合格|優勝/,"front","dance","うれしくて踊っています",10],
+  [/大好き|好きだよ|愛して|ぎゅ|ハグ|会いたい/,"sofa","relax","💕 ほわほわしています",15],
+  [/こたつ|寒い|さむ(い|っ)/,"kotatsu","table","こたつで温まっています"],[/ベランダ|星|月がき|景色/,"balcony","window","ベランダで外を眺めています"]];
+// 「したい」「明日」「？」など、いまやっていないと分かるものは除く
+const DONT=/[?？]|したい|作りたい|食べたい|行きたい|いきたい|飲みたい|見たい|観たい|しなきゃ|しない(と|で)|やめ|サボ|さぼ|明日|あした|明後日|昨日|きのう|来週|来月|先週|今度|あとで|後で|予定|しませんか|しようか|してね|してほし|して(ください|下さい)|[がを]よろしく/;
+function twDo(w){const p=Object.values(L.tasks).filter(t=>t.t==="tw"&&t.who===w&&!t.del&&!t.q).sort((a,b)=>b.ts-a.ts).slice(0,4);
+  for(const t of p){const r=doRule(t.note);if(!r)continue;const min=r[4]||25,age=(Date.now()-t.ts)/6e4;if(age>=min||age<-5)return null;
+    if(r[2]==="sleep"&&min>100){const e=new Date(t.ts);if(e.getHours()>=12)e.setDate(e.getDate()+1);e.setHours(7,0,0,0);if(Date.now()>=e)return null}
+    return{spot:r[1],pose:r[2]==="OUT"?"":r[2],out:r[2]==="OUT",text:r[3],tw:true}}return null}
+const doRule=n=>DONT.test(n)?null:DO.find(r=>r[0].test(n))||null;
 const OUT=/内見|役所|歯|病院|クリニック|買い物|買い出し|移動|外出|外食|デート|旅行|ジム|美容|ランチ|ディナー|出勤|仕事|駅|映画|散歩|立ち?会|引き?渡|鍵/;
 const moveN=()=>Object.values(L.tasks).filter(t=>!t.t&&!t.done&&t.cat==="引っ越し").length;
 const nowOf=w=>{const n=L.tasks["now_"+w],t=n&&L.tasks[n.ref];return t&&!t.done&&Date.now()-n.ts<4*36e5?{n,t}:null};
 // だれが今どこで何をしているか。予定と時刻だけで決めるので、2人の端末で同じ暮らしが見える
 function rmAct(w,other){const N=new Date(),d=today(),m=N.getHours()*60+N.getMinutes(),h=m/60,T=Object.values(L.tasks);
   const c=rmCmd[w],in_=(s,e,x)=>{const a=toMin(s),b=toMin(e);return b>a?x>=a&&x<b:x>=a||x<b};
+  if(c&&c.until>Date.now()&&c.spot==="front")return c;
+  const td=twDo(w);if(td&&!(c&&c.until>Date.now()))return td;
   const nw=nowOf(w);if(nw)return{spot:nw.t.cat==="引っ越し"?"boxes":nw.t.cat==="家事"?"kitchen":"desk",text:`「${nw.t.title}」に取り組み中`,since:nw.n.ts};
   const ev=T.find(t=>t.t==="tt"&&t.date===d&&(t.who===w||t.who==="both")&&t.start&&t.end&&toMin(t.start)<=m&&m<toMin(t.end));
-  if(ev){const o=OUT.test(ev.title);return{out:o,spot:o?"door":/料理|ご?飯|食事|洗い物/.test(ev.title)?"kitchen":/寝|睡眠/.test(ev.title)?"bed":/荷造り|箱詰|片付|掃除/.test(ev.title)?"boxes":/本|読書|休憩|テレビ|動画/.test(ev.title)?"sofa":"desk",text:`${ev.title}（〜${ev.end}）${o?"で外出中":""}`}}
+  if(ev){const o=OUT.test(ev.title);return{out:o,spot:o?"door":doRule(ev.title)?doRule(ev.title)[1]:/寝|睡眠/.test(ev.title)?"bed":/荷造り|箱詰|片付|掃除/.test(ev.title)?"boxes":/本|読書|休憩|テレビ|動画/.test(ev.title)?"sofa":"desk",pose:o||!doRule(ev.title)||doRule(ev.title)[2]==="OUT"?"":doRule(ev.title)[2],text:`${ev.title}（〜${ev.end}）${o?"で外出中":""}`}}
   const s=L.tasks[sid(d,w)],y=L.tasks[sid(addDays(d,-1),w)];
   if(s&&s.start&&s.end&&m>=toMin(s.start)&&(toMin(s.end)<=toMin(s.start)||m<toMin(s.end))||y&&y.start&&y.end&&toMin(y.end)<=toMin(y.start)&&m<toMin(y.end)){const k=s&&s.start&&m>=toMin(s.start)?s:y;return{out:true,spot:"door",text:`お仕事中（〜${k.end}）`}}
   if(c&&c.until>Date.now())return c;
@@ -1097,13 +1127,13 @@ function rmAct(w,other){const N=new Date(),d=today(),m=N.getHours()*60+N.getMinu
   if(dn)return{spot:"sofa",text:`「${dn.title}」を完了！ひと休み中`};
   if(h<7)return{spot:"bed",text:"眠っています"};
   const sl=Math.floor(m/40),nx=s&&s.start&&toMin(s.start)>m&&toMin(s.start)-m<=60;if(nx)return{spot:"kitchen",text:`出勤前のひと息（${s.start}から）`};
-  const TX={desk:"パソコンで作業しています",sofa:"ソファで本を読んでいます",kitchen:"コーヒーを飲んでいます",window:"窓の外を眺めています",kotatsu:rmKo()?"こたつで温まっています":"テーブルでくつろいでいます",boxes:"引っ越しの荷造りをしています"};
-  const op=["sofa","desk","kitchen","window","kotatsu",...(moveN()?["boxes"]:[])].filter(x=>!(other&&x==="desk"&&other.spot==="desk"));const sp=op[hs(d+sl+w)%op.length];return{spot:sp,text:TX[sp],idle:true}}
+  const TX={desk:"パソコンで作業しています",sofa:"ソファで本を読んでいます",kitchen:"コーヒーを飲んでいます",window:"窓の外を眺めています",dining:"おやつを食べています",kotatsu:rmKo()?"こたつで温まっています":"テーブルでくつろいでいます",boxes:"引っ越しの荷造りをしています"};
+  const op=["sofa","desk","kitchen","window","kotatsu","dining",...(moveN()?["boxes"]:[])].filter(x=>!(other&&x==="desk"&&other.spot==="desk"));const sp=op[hs(d+sl+w)%op.length];return{spot:sp,text:TX[sp],idle:true}}
 const rmKo=()=>[11,12,1,2,3].includes(new Date().getMonth()+1);
 function rmStates(){const a=rmAct("a",null),b=rmAct("b",a);
   // 2人とも手が空いているときは、夜はいつも、昼はときどき一緒に過ごす
   if(a.idle&&b.idle){const N=new Date(),sl=Math.floor((N.getHours()*60+N.getMinutes())/40),d=today();if(N.getHours()>=19||hs(d+sl)%3===0){const k=hs(d+"t"+sl)%2;a.spot=b.spot=k?"sofa":"kotatsu";a.text=b.text=k?"ソファでくつろいでいます":rmKo()?"こたつで温まっています":"テーブルでくつろいでいます"}}
-  if(a.spot==="desk"&&b.spot==="desk"&&!a.out&&!b.out){b.spot="kotatsu";b.pose="table"}return{a,b}}
+  for(const s of ["desk","bath","toilet"])if(a.spot===s&&b.spot===s&&!a.out&&!b.out){b.spot=s==="desk"?"kotatsu":"sofa";b.pose=b.pose==="game"?"phone":b.pose==="type"?"table":"relax"}return{a,b}}
 function rmWeather(){const m=L.wx||"auto";if(m!=="auto"){rmWx=m;return}if(Date.now()-rmWxT<18e5)return;rmWxT=Date.now();const c=CITY[L.wxC]||CITY["福岡"];
   fetch(`https://api.open-meteo.com/v1/forecast?latitude=${c[0]}&longitude=${c[1]}&current=weather_code&timezone=Asia%2FTokyo`).then(r=>r.json()).then(j=>{const k=j.current.weather_code;rmWx=k<=2?"sun":k<=48?"cloud":(k>=71&&k<=77||k===85||k===86)?"snow":"rain";renderRoom()}).catch(()=>{rmWxT=Date.now()-15e5})}
 function rmFit(){const f=document.body.classList.contains("rfull");$("room").style.setProperty("--rh",Math.max(380,innerHeight-document.querySelector("header").offsetHeight)+"px");$("room").style.setProperty("--fs",f?1:0);if(rm)rm.resize()}
@@ -1113,12 +1143,12 @@ function renderRoom(){const on=view==="room"&&!document.hidden;if(view!=="room")
   $("rD").textContent=`${N.getMonth()+1}/${N.getDate()}(${"日月火水木金土"[N.getDay()]})`;$("rT").textContent=`${N.getHours()}:${pad(N.getMinutes())}`;$("rW").textContent={sun:h<6||h>18.3?"晴れ 🌙":"晴れ ☀️",cloud:"くもり ☁️",rain:"雨 🌧️",snow:"雪 ⛄"}[rmWx];
   $("room").classList.toggle("nt",h<6||h>17.8);
   $("rS").innerHTML=["a","b"].map(w=>`<div style="--c:${col(w)}"><b>${esc(nm(w))}</b>${esc(st[w].text)}</div>`).join("");
-  $("rFol").classList.toggle("on",!!rmFol);$("rFol").lastChild.textContent=rmFol?nm("ab"[rmFol-1]):"追う";$("rNow").classList.toggle("on",!!nowOf(L.me));$("rFull").lastChild.textContent=document.body.classList.contains("rfull")?"もどす":"全画面";
+  $("rFol").classList.toggle("on",!!rmFol);$("rFol").lastChild.textContent=rmFol===3?"全体":rmFol?nm(RF[rmFol]):"おまかせ";$("rNow").classList.toggle("on",!!nowOf(L.me));$("rFull").lastChild.textContent=document.body.classList.contains("rfull")?"もどす":"全画面";
   for(const w of "ab"){const t=Object.values(L.tasks).filter(t=>t.t==="tw"&&t.who===w&&!t.del&&Date.now()-t.ts<432e5&&!veiled(t)).sort((x,y)=>y.ts-x.ts)[0],e=$("rL"+w),k=t?t.note.replace(/\s+/g," "):"";const h_=(k&&st[w].spot!=="bed"?`<p>${esc([...k].slice(0,22).join(""))}${[...k].length>22?"…":""}</p>`:"")+`<i>${esc(nm(w))}${st[w].spot==="bed"?" 💤":""}</i>`;if(rmLab[w]!==h_){rmLab[w]=h_;e.innerHTML=h_}}
   if($("rnow").classList.contains("show"))renderNow();
-  if(!rm){if(!rmLoad){rmLoad=1;const s=document.createElement("script");s.src="room.js?v=1";s.onload=()=>{try{rm=FutariRoom.create($("rC"),{low:(navigator.deviceMemory||8)<=4,onPick:rmPick,onFrame:rmLabels});$("rMsg").hidden=true;renderRoom()}catch(e){$("rMsg").textContent="この端末では3Dを表示できませんでした。ほかのタブはそのまま使えます。"}};
+  if(!rm){if(!rmLoad){rmLoad=1;const s=document.createElement("script");s.src="room.js?v=2";s.onload=()=>{try{rm=FutariRoom.create($("rC"),{low:(navigator.deviceMemory||8)<=4,onPick:rmPick,onFrame:rmLabels});$("rMsg").hidden=true;renderRoom()}catch(e){$("rMsg").textContent="この端末では3Dを表示できませんでした。ほかのタブはそのまま使えます。"}};
       s.onerror=()=>{rmLoad=0;s.remove();$("rMsg").textContent="部屋を読み込めませんでした。通信を確認して、もう一度「部屋」を押してください。"};document.body.append(s)}return}
-  const g=N.getMonth()+1,D=N.getDate();rm.setState({hour:h,wx:rmWx,boxes:Math.min(8,n),quilt:rmKo(),mochi:g===12&&D>=28||g===1&&D<=7,date:{m:g,d:D,w:N.getDay()},a:st.a,b:st.b});rm.follow(rmFol?"ab"[rmFol-1]:null);
+  const g=N.getMonth()+1,D=N.getDate();rm.setState({hour:h,wx:rmWx,boxes:Math.min(8,n),quilt:rmKo(),mochi:g===12&&D>=28||g===1&&D<=7,date:{m:g,d:D,w:N.getDay()},a:st.a,b:st.b});rm.follow(RF[rmFol]);
   // 新しく完了したタスクがあれば、完了した人がばんざいする
   const dn=new Map(Object.entries(L.tasks).filter(([,t])=>!t.t&&t.done&&t.doneAt&&Date.now()-t.doneAt<6e5));for(const [id,t] of dn)if(!rmDone||!rmDone.has(id))if(t.by==="a"||t.by==="b")rm.act(t.by,"cheer",4);rmDone=dn;
   rm.start()}
@@ -1129,9 +1159,9 @@ const rmHome=w=>{const s=rmStates()[w];return!s.out};
 function rmSend(w,spot,text,sec){rmCmd[w]={spot,text,until:Date.now()+sec*1000};setTimeout(renderRoom,sec*1000+50)}
 function rmPick(p){if(p.who){const w=p.who;if(rmStates()[w].spot==="bed"){toast(`${nm(w)}は眠っています`);return}rm.act(w,"wave",2.5);return}
   const order=[L.me,oth()].filter(w=>rmHome(w)&&!nowOf(w));if(!order.length){toast("いまは家にいません");return}
-  const w=rmFol&&order.includes("ab"[rmFol-1])?"ab"[rmFol-1]:order[0],T={bed:"ベッドでごろごろしています",sofa:"ソファで本を読んでいます",kotatsu:"ひと息ついています",desk:"パソコンの前にいます",kitchen:"コーヒーを飲んでいます",window:"窓の外を眺めています",boxes:"段ボールを運んでいます"};rmSend(w,p.spot,T[p.spot],90);renderRoom()}
+  const w=order.includes(RF[rmFol])?RF[rmFol]:order[0],T={gym:"筋トレをしています",dining:"おやつを食べています",cook:"キッチンで料理しています",balcony:"ベランダに出ています",bath:"お風呂でぽかぽかしています",wash:"洗面所にいます",toilet:"トイレにいます",bed:"ベッドでごろごろしています",sofa:"ソファで本を読んでいます",kotatsu:"ひと息ついています",desk:"パソコンの前にいます",kitchen:"コーヒーを飲んでいます",window:"窓の外を眺めています",boxes:"段ボールを運んでいます"};rmSend(w,p.spot,T[p.spot],90);renderRoom()}
 $("rCall").onclick=()=>{const h=["a","b"].filter(w=>rmHome(w)&&!nowOf(w)),o=["a","b"].filter(w=>!h.includes(w));h.forEach(w=>rmSend(w,"front","呼ばれてやって来ました",25));renderRoom();if(o.length)toast(o.map(w=>`${nm(w)}は${nowOf(w)?"作業中":"外出中"}`).join("、")+"です")};
-$("rFol").onclick=()=>{rmFol=(rmFol+1)%3;renderRoom()};
+$("rFol").onclick=()=>{rmFol=(rmFol+1)%4;renderRoom()};
 $("rFull").onclick=()=>{document.body.classList.toggle("rfull");renderRoom()};
 $("rW").onclick=$("rOpt").onclick=()=>{$("oW").value=L.wx||"auto";$("oC").innerHTML=Object.keys(CITY).map(c=>`<option>${c}</option>`).join("");$("oC").value=L.wxC||"福岡";$("ropt").classList.add("show")};
 $("oW").onchange=$("oC").onchange=()=>{L.wx=$("oW").value;L.wxC=$("oC").value;rmWxT=0;saveL();renderRoom()};
