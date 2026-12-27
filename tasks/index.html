@@ -44,7 +44,7 @@ header h1{margin:0;font-size:22px;font-weight:900;flex:1;line-height:1.2}
 <header>
   <div class="top"><h1>ふたりのタスク</h1><span class="sync" id="sync">この端末のみ</span><button class="gear" id="openLog" aria-label="作業ログ" style="font-size:18px">🕘</button><button class="gear" id="openSet" aria-label="設定">⚙</button></div>
   <div class="stats" id="stats"></div>
-  <div class="vsw" role="tablist"><button data-view="tasks" aria-pressed="true">タスク</button><button data-view="plan" aria-pressed="false">まとめ</button><button data-view="day" aria-pressed="false">1日</button><button data-view="shift" aria-pressed="false">シフト</button><button data-view="cal" aria-pressed="false">カレンダー</button><button data-view="money" aria-pressed="false">お金</button></div>
+  <div class="vsw" role="tablist"><button data-view="tasks" aria-pressed="true">タスク</button><button data-view="tw" aria-pressed="false">つぶやき<i class="bdg" id="twB" hidden></i></button><button data-view="plan" aria-pressed="false">まとめ</button><button data-view="day" aria-pressed="false">1日</button><button data-view="shift" aria-pressed="false">シフト</button><button data-view="cal" aria-pressed="false">カレンダー</button><button data-view="money" aria-pressed="false">お金</button></div>
 </header>
 <style>
 .srch{max-width:760px;margin:0 auto;padding:10px max(4vw,14px) 0;position:relative}
@@ -200,7 +200,7 @@ button.lgr em{flex:none;font-style:normal;color:var(--sub);font-weight:900;paddi
 </div></div>
 <style>
 #money{max-width:760px;margin:0 auto;padding:12px max(4vw,14px) calc(40px + env(safe-area-inset-bottom));display:none}
-body.mv #money,body.cv #cal,body.sv #shift,body.pv #plan,body.dv #day{display:block}body:is(.mv,.cv,.sv,.pv,.dv) :is(#list,.add,#who,#cats,.srch){display:none}
+body.mv #money,body.cv #cal,body.sv #shift,body.pv #plan,body.dv #day,body.tv #tw{display:block}body.tv #twC{display:block}body:is(.mv,.cv,.sv,.pv,.dv,.tv) :is(#list,.add,#who,#cats,.srch){display:none}
 .sum{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
 .sum h3{margin:0 0 2px;font-size:14px;color:var(--sub)}
 .big{font-size:clamp(28px,8vw,38px);font-weight:900;line-height:1.15;white-space:nowrap}
@@ -317,6 +317,43 @@ body.mv #money,body.cv #cal,body.sv #shift,body.pv #plan,body.dv #day{display:bl
 .calb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px}.calb .lb{width:100%}.calb .btn{flex:1;min-height:44px;font-size:14px}
 .blk .bell{font-style:normal;font-size:11px;margin-left:2px}
 </style>
+<style>
+.bdg{display:inline-block;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;font-style:normal;text-align:center;padding:0 5px;margin-left:3px;letter-spacing:0;vertical-align:1px}.bdg[hidden]{display:none}
+#tw{display:none;max-width:760px;margin:0 auto;padding:12px max(4vw,14px) 190px}
+#tw .seg{margin-bottom:10px}
+.odai{border:2px solid var(--both);border-radius:14px;background:var(--card);padding:12px 14px;margin-bottom:12px}
+.odai small{display:block;font-size:12.5px;font-weight:700;color:var(--sub)}
+.odai b{display:block;font-size:17px;line-height:1.5;margin:2px 0 6px}
+.odai .r{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--sub)}
+.odai .btn{flex:none;min-height:44px}
+.tws{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 14px;margin-bottom:10px}
+.tws .mm{border:0;padding:12px 0 8px}
+.tws .mm.re{padding:8px 0 8px 14px;margin-left:16px;border-left:2px solid var(--line)}
+.tws .mm.re .av{width:28px;height:28px;font-size:12px}
+.tws .tx{font-size:16px}
+.tws .new{color:#fff;background:var(--red);font-size:11px;font-weight:900;border-radius:6px;padding:1px 6px;margin-left:6px}
+.tws .qq{display:block;font-size:12.5px;font-weight:700;color:var(--sub);margin-top:2px}
+.tws .hid{color:var(--sub);font-size:14px}
+.tws .op{flex-wrap:wrap;align-items:center}
+.tws .op button{min-height:40px;min-width:44px;font-size:13.5px}
+.tws .op button.on{color:var(--red);font-weight:900}
+.rxs{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.rxs span{border:1px solid var(--line);border-radius:14px;padding:1px 9px;font-size:13px;color:var(--sub)}
+.rxp{display:flex;gap:2px;width:100%}.tws .rxp button{font-size:22px;flex:1;min-height:46px;padding:0}
+.rxp button[aria-pressed=true]{background:var(--bg);border-radius:10px}
+#twC{display:none;position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-top:1px solid var(--line);padding:8px max(4vw,14px) calc(8px + env(safe-area-inset-bottom))}
+#twC .in{max-width:732px;margin:0 auto}
+#twM{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub);margin-bottom:4px}#twM[hidden]{display:none}
+#twM span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#twM button{border:0;background:none;min-height:40px;min-width:64px;font-weight:700;color:var(--sub);font-size:13px}
+#twC .r{display:flex;gap:8px;align-items:flex-end}
+#twT{flex:1;height:46px;max-height:160px;border:2px solid var(--line);border-radius:12px;padding:9px 12px;background:var(--bg);font-size:16px;line-height:1.5;resize:none}
+#twP{flex:none;min-height:46px}
+#twN{display:block;text-align:right;font-size:12px;color:var(--sub)}#twN:empty{display:none}
+</style>
+<section id="tw"><div id="twL"></div></section>
+<div id="twC"><div class="in"><div id="twM" hidden><span id="twMt"></span><button type="button" id="twX">やめる</button></div>
+  <div class="r"><textarea id="twT" maxlength="280" rows="1" aria-label="つぶやき" placeholder="いまどうしてる？"></textarea><button type="button" class="btn" id="twP">つぶやく</button></div><span id="twN"></span></div></div>
 <section id="day"></section>
 <div class="sheet" id="tedit"><div class="pane">
   <h2 id="tH">予定</h2>
@@ -446,7 +483,7 @@ function delTask(id,opt={}){const old=L.tasks[id];delete L.tasks[id];saveL();ren
   if(!opt.silent&&old&&old.t!=="log"&&old.t!=="cfg")addLog(old.t==="shift"?`シフト削除：${md(old.date)} ${nm(old.who)} ${old.title}`:old.t==="tt"?`予定を削除：${md(old.date)} ${old.start} ${old.title}（${nm(old.who)}）`:`削除：${old.title}${old.t==="money"?`（${yen(old.amount)}）`:""}`,"del")}
 // ---- activity log & LINE notify ----
 const md=s=>{if(!s)return"なし";const d=parse(s);return`${d.getMonth()+1}/${d.getDate()}`};
-function descChange(o,n,opt){if(n.t==="log"||n.t==="cfg"||n.t==="memo")return"";const T=n.title;
+function descChange(o,n,opt){if(["log","cfg","memo","tw","rx"].includes(n.t))return"";const T=n.title;
   if(n.t==="tt")return o?(o.title===n.title&&o.start===n.start&&o.end===n.end&&o.date===n.date&&o.who===n.who&&(o.note||"")===(n.note||"")&&(o.ref||"")===(n.ref||"")?"":`予定を変更：${md(n.date)} ${n.start}-${n.end} ${T}（${nm(n.who)}）`):`予定を追加：${md(n.date)} ${n.start}-${n.end} ${T}（${nm(n.who)}）`;
   if(n.t==="shift")return o?`シフト変更：${md(n.date)} ${nm(n.who)} ${o.title}→${shLabel(n)}`:`シフト追加：${md(n.date)} ${nm(n.who)} ${shLabel(n)}`;
   if(n.t==="money"){if(!o)return`お金を追加：${T} ${yen(n.amount)}`;
@@ -527,7 +564,7 @@ function render(){
   if(all.some(([,t])=>t.sample))h+=`<div class="sample">※最初に入っているのはサンプルです <button class="lnk" id="clrSample">サンプルを消す</button></div>`;
   $("list").innerHTML=h;
   const w=$("addWho");w.textContent=nm(addWho);w.style.background=col(addWho);
-  renderMoney();renderCal();renderShift();renderPlan();renderDay();
+  renderMoney();renderCal();renderShift();renderPlan();renderDay();renderTw();
   if($("edit").classList.contains("show")&&!mmEd)renderMemos();if($("logs").classList.contains("show"))renderLogs();
   $("addDue").innerHTML=[["","期限なし"],[today(),"今日"],[addDays(today(),1),"明日"],[addDays(today(),7),"1週間後"]].map(([v,l])=>`<button type="button" data-due="${v}" aria-pressed="${addDueSel===v}">${l}</button>`).join("")+`<button type="button" id="moreAdd">詳しく入力…</button>`;
 }
@@ -664,7 +701,7 @@ const yen=n=>Math.round(+n||0).toLocaleString("ja-JP")+"円";
 let view="tasks";
 function mAll(){return Object.entries(L.tasks).filter(([,t])=>t.t==="money")}
 function renderMoney(){
-  for(const [c,v] of [["mv","money"],["cv","cal"],["sv","shift"],["pv","plan"],["dv","day"]])document.body.classList.toggle(c,view===v);
+  for(const [c,v] of [["mv","money"],["cv","cal"],["sv","shift"],["pv","plan"],["dv","day"],["tv","tw"]])document.body.classList.toggle(c,view===v);
   document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===view));
   if(view!=="money")return;
   const it=mAll(),by=k=>it.filter(([,m])=>m.kind===k).sort((x,y)=>(x[1].due||"9999").localeCompare(y[1].due||"9999")||(x[1].ord||0)-(y[1].ord||0));
@@ -932,6 +969,78 @@ document.addEventListener("click",e=>{
 document.addEventListener("change",e=>{if(e.target.id==="dPick"&&e.target.value){dDate=e.target.value;renderDay()}
   else if(e.target.id==="dRange"){const[a,b]=e.target.value.split("-").map(Number);L.ttS=a;L.ttE=b;saveL();renderDay()}});
 setInterval(()=>{if(view==="day"&&dDate===today()&&!document.querySelector(".sheet.show"))renderDay()},60000);
+
+// ---- つぶやき（2人だけのタイムライン） ----
+// 投稿 t:"tw"（返信は ref に元の投稿）、リアクション t:"rx"（1人1投稿に1つ。id を固定し、同時に押しても消し合わない）
+const RX=["❤️","😂","👍","🥺","🎉"];
+const ODAI=["今日いちばん笑ったことは？","いま食べたいものは？","最近うれしかった小さなことは？","次の休みに2人でしたいことは？","子どものころ好きだった遊びは？","最近ハマっている曲は？","今日の自分に点数をつけるなら？","相手のここが好き、を1つ","一度は行ってみたい場所は？","初めて会ったときの印象は？","最近がんばったことは？","無人島に1つ持っていくなら？","思い出の一皿といえば？","新しい部屋でやってみたいことは？","いま一番ほしいものは？","寝る前についやってしまうことは？","もう一度見たい映画は？","今日の空はどんな感じだった？","相手に作ってほしい料理は？","宝くじが当たったら最初に何をする？","最近の「ありがとう」を1つ","朝型？夜型？その理由は？","2人の思い出でベスト3に入るのは？","苦手だけど克服したいことは？","いまの気分を色でたとえると？","最近びっくりしたことは？","一日だけ入れ替わるなら何をする？","好きな季節とその理由は？","これだけはゆずれない、は？","1年後の2人は何をしていそう？","今日の自分をほめるなら？","相手の口ぐせといえば？","いつか飼いたい動物は？","コンビニでつい買うものは？","最近調べたことは？","理想の休日の過ごし方は？","学生時代の自分に一言","2人で始めてみたいことは？","今日のごはん、何点だった？","相手に聞いてみたいことは？"];
+const odai=()=>ODAI[Math.floor(Date.parse(today()+"T00:00:00Z")/864e5)%ODAI.length];
+const oth=()=>L.me==="a"?"b":"a";
+let twW="all",twMax=30,twRef=null,twEd=null,twQ=false,twPick=null,twMark=0,twIn=false;
+const ago=ts=>{const m=Math.floor((Date.now()-ts)/6e4);return m<1?"たった今":m<60?m+"分前":m<1440?Math.floor(m/60)+"時間前":""};
+const answered=(d,w)=>Object.values(L.tasks).some(t=>t.t==="tw"&&t.qd===d&&t.who===w&&!t.del);
+// 今日のお題への相手の答えは、自分も答えるまで伏せる（翌日には見える）
+const veiled=t=>t.qd===today()&&t.who!==L.me&&!t.del&&!answered(t.qd,L.me);
+function twOne(id,t,rx,re){const mine=t.who===L.me,v=veiled(t),r=rx[id]||{},my=r[L.me],ag=ago(t.ts);
+  const body=t.del?`<div class="tx hid">このつぶやきは削除されました</div>`:v?`<div class="tx hid">🔒 答えがあります。あなたも答えると見られます。</div>`:`<div class="tx">${linkify(t.note)}</div>`;
+  const ws=["a","b"].filter(w=>r[w]);
+  return `<div class="mm${re?" re":""}" style="--c:${col(t.who)}"><span class="av">${esc([...nm(t.who)][0]||"")}</span><div class="bd"><div class="hd"><b>${esc(nm(t.who))}</b>${stamp(t.ts)}${ag?`・${ag}`:""}${t.ets?"（編集済み）":""}${!mine&&t.ts>twMark&&!t.del?`<span class="new">NEW</span>`:""}</div>${t.q?`<span class="qq">お題：${esc(t.q)}</span>`:""}${body}`+
+    (ws.length&&!t.del?`<div class="rxs">${ws.map(w=>`<span>${esc(r[w])} ${esc(nm(w))}</span>`).join("")}</div>`:"")+
+    (t.del||v?"":`<div class="op"><button type="button" data-twh="${esc(id)}" class="${my==="❤️"?"on":""}" aria-label="ハート">${my==="❤️"?"♥":"♡"}</button><button type="button" data-twe="${esc(id)}" aria-label="ほかのリアクション">＋😊</button><button type="button" data-twr="${esc(re||id)}">返信</button>${mine?`<button type="button" data-twu="${esc(id)}">編集</button><button type="button" data-twd="${esc(id)}">削除</button>`:""}${twPick===id?`<div class="rxp">${RX.map(x=>`<button type="button" data-twx="${esc(id)}" data-x="${x}" aria-pressed="${my===x}">${x}</button>`).join("")}</div>`:""}</div>`)+`</div></div>`}
+function renderTw(){const T=Object.entries(L.tasks).filter(([,t])=>t.t==="tw"),here=view==="tw"&&!document.hidden;
+  const un=T.filter(([,t])=>t.who!==L.me&&!t.del&&t.ts>(L.twSeen||0));
+  if(here){if(!twIn){twIn=true;twMark=L.twSeen||0}if(un.length){L.twSeen=Math.max(...un.map(([,t])=>t.ts));saveL()}}
+  else if(view!=="tw")twIn=false;
+  const n=here?0:un.length;$("twB").hidden=!n;$("twB").textContent=n>99?"99+":n;if(n)document.title=`(${n}) ふたりのタスク`;
+  if(view!=="tw")return;
+  const rx={},kids={},ids=new Set(T.map(([id])=>id));
+  for(const x of Object.values(L.tasks))if(x.t==="rx")(rx[x.ref]=rx[x.ref]||{})[x.who]=x.title;
+  for(const e of T)if(e[1].ref&&ids.has(e[1].ref))(kids[e[1].ref]=kids[e[1].ref]||[]).push(e);
+  // 返信が付いた投稿は上に戻す（古い投稿への返信を見落とさないため）
+  let th=T.filter(([,t])=>!t.ref||!ids.has(t.ref)).map(([id,t])=>({id,t,k:(kids[id]||[]).sort((x,y)=>x[1].ts-y[1].ts)}));
+  th.forEach(o=>o.l=Math.max(o.t.ts,...o.k.map(e=>e[1].ts)));
+  th=th.filter(o=>twW==="all"||(twW==="rx"?[o.id,...o.k.map(e=>e[0])].some(i=>rx[i]):o.t.who===twW)).sort((x,y)=>y.l-x.l);
+  const d=today(),me=answered(d,L.me),you=answered(d,oth());
+  $("twL").innerHTML=`<div class="odai"><small>💡 今日のお題</small><b>${esc(odai())}</b><div class="r"><span>${me&&you?"2人とも答えました 🎉":me?`${esc(nm(oth()))}の答えを待っています`:you?`${esc(nm(oth()))}はもう答えています`:"2人とも答えると、答えを見せ合えます"}</span>${me?"":`<button type="button" class="btn" id="twO">答える</button>`}</div></div>`+
+    `<div class="seg">${[["all","すべて"],["a",nm("a")],["b",nm("b")],["rx","反応あり"]].map(([k,l])=>`<button type="button" data-tww="${k}" aria-pressed="${twW===k}">${esc(l)}</button>`).join("")}</div>`+
+    (shared()?"":`<p class="note">まだ共有していないため、つぶやきはこの端末にだけ残ります。</p>`)+
+    (th.length?th.slice(0,twMax).map(o=>`<div class="tws">${twOne(o.id,o.t,rx)}${o.k.map(([i,t])=>twOne(i,t,rx,o.id)).join("")}</div>`).join(""):`<div class="empty">${twW==="all"?"まだつぶやきはありません<br>下の欄から最初のひとことをどうぞ":"この条件のつぶやきはありません"}</div>`)+
+    (th.length>twMax?`<button type="button" class="btn ghost" id="twMore" style="width:100%">もっと見る（残り${th.length-twMax}件）</button>`:"")}
+function twSize(){const t=$("twT");t.style.height="46px";t.style.height=Math.min(160,Math.max(46,t.scrollHeight+4))+"px";const n=[...t.value].length;$("twN").textContent=n>200?`${t.value.length}/280`:""}
+function twMode(o={}){const was=twEd;twRef=o.ref||null;twEd=o.ed||null;twQ=!!o.q;const r=twRef&&L.tasks[twRef];
+  $("twM").hidden=!(twRef||twEd||twQ);$("twMt").textContent=twEd?"つぶやきを編集中":twQ?"お題："+odai():r?`${nm(r.who)}に返信：${r.del?"":r.note}`:"";
+  $("twP").textContent=twEd?"更新":twRef?"返信":"つぶやく";
+  if(twEd)$("twT").value=L.tasks[twEd].note;else if(was)$("twT").value="";
+  twSize();if(o.f)$("twT").focus()}
+function twSend(){const v=$("twT").value.trim();if(!v){$("twT").focus();return}
+  if(twEd){const o=L.tasks[twEd];if(o&&o.note!==v)putTask(twEd,Object.assign({},o,{note:v,title:v.slice(0,100),ets:Date.now()}),{silent:true});twMode();toast("更新しました");return}
+  if(twRef&&!L.tasks[twRef]){toast("元のつぶやきは削除されています");twMode();return}
+  const t={t:"tw",title:v.slice(0,100),note:v,who:L.me,ref:twRef||"",ts:Date.now()},q=twQ,re=!!twRef;if(q){t.q=odai();t.qd=today()}
+  $("twT").value="";twMode();$("twT").blur();if(!re)twW="all";
+  putTask("tw_"+uid(),t,{silent:true});
+  notify(q?`${nm(L.me)}が今日のお題に答えました`:`${nm(L.me)}の${re?"返信":"つぶやき"}：${v.replace(/\s+/g," ").slice(0,60)}${v.length>60?"…":""}`);
+  if(!re)scrollTo(0,0);toast(re?"返信しました":"つぶやきました")}
+function twReact(id,x){const k=`rx_${id}_${L.me}`,o=L.tasks[k];twPick=null;if(!L.tasks[id])return;
+  if(o&&o.title===x)delTask(k,{silent:true});else putTask(k,{t:"rx",title:x,who:L.me,ref:id,ts:Date.now()},{silent:true})}
+function twDel(id){const kids=Object.values(L.tasks).some(t=>t.t==="tw"&&t.ref===id),o=L.tasks[id];if(!o)return;
+  for(const w of ["a","b"])if(L.tasks[`rx_${id}_${w}`])delTask(`rx_${id}_${w}`,{silent:true});
+  // 返信が付いているときは、相手の返信を消さないよう本文だけ消す
+  if(kids)putTask(id,{t:"tw",title:"削除",note:"",who:o.who,ref:"",del:true,ts:o.ts},{silent:true});else delTask(id,{silent:true});
+  if(twEd===id||twRef===id)twMode();toast("削除しました")}
+$("twP").onclick=twSend;$("twX").onclick=()=>twMode();$("twT").addEventListener("input",twSize);
+$("twT").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)&&!e.isComposing){e.preventDefault();twSend()}});
+$("twL").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const D=b.dataset;
+  if(b.id==="twO")twMode({q:true,f:true});
+  else if(b.id==="twMore"){twMax+=30;renderTw()}
+  else if(D.tww){twW=D.tww;twMax=30;renderTw()}
+  else if(D.twh)twReact(D.twh,"❤️");
+  else if(D.twe){twPick=twPick===D.twe?null:D.twe;renderTw()}
+  else if(D.twx)twReact(D.twx,D.x);
+  else if(D.twr)twMode({ref:D.twr,f:true});
+  else if(D.twu)twMode({ed:D.twu,f:true});
+  else if(D.twd){if(D.sure)twDel(D.twd);else{D.sure="1";b.textContent="もう一度押すと削除";setTimeout(()=>{if(b.isConnected){delete D.sure;b.textContent="削除"}},3000)}}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){twIn=false;renderTw()}});
+setInterval(()=>{if(view==="tw"&&!document.hidden&&!document.querySelector("[data-sure]"))renderTw()},60000);
 
 // ---- log view ----
 let lgW="all";
