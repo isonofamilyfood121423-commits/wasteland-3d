@@ -1,11 +1,10 @@
 {
-  "name": "wasteland-3d",
+  "name": "futari-room",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "test": "python3 scripts/smoke_test.py"
+    "build": "node room/build.mjs"
   },
   "dependencies": {
     "three": "0.186.1"
