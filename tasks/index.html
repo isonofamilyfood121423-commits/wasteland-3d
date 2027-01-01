@@ -380,17 +380,19 @@ body.rfull #room{position:fixed;inset:0;height:100dvh;z-index:9}body.rfull{overf
 .esw{display:flex;gap:9px;margin-top:9px;align-items:center;flex-wrap:wrap}.esw.w{padding-left:42px;position:relative}.esw.w span{position:absolute;left:0;top:11px}.esw button{width:44px;height:44px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line);background:var(--k);padding:0}.esw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--a)}.esw span{width:3em;font-size:13px;font-weight:700}
 .redit .rnm{display:block;position:absolute;left:0;top:0;pointer-events:none;font-size:12px;font-weight:900;color:#2f2a33;background:#fffdf8cc;border-radius:10px;padding:2px 9px;white-space:nowrap}
 #rMsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;font-weight:700}#rMsg[hidden]{display:none}
+#rMc{pointer-events:auto;display:flex;align-items:center;gap:6px;width:max-content;min-height:44px;margin:0 0 8px auto;padding:3px 14px 3px 8px;border:0;border-radius:14px;background:light-dark(#fffdf8ee,#1f222cee);color:var(--ink);font-weight:700;font-size:13px;white-space:nowrap}#rMc[hidden]{display:none}#rMc img{display:block;width:38px;height:auto}
 .nwr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.nwr span{flex:1}.nwr .btn{flex:none;min-height:44px}
 .nwc{border:2px solid var(--both);border-radius:14px;padding:12px 14px;margin-bottom:12px}.nwc b{display:block;font-size:17px;margin-bottom:8px}
 </style>
 <section id="room"><canvas id="rC" aria-label="ふたりの部屋"></canvas><div class="rlb" id="rLa" style="--c:var(--a)"></div><div class="rlb" id="rLb" style="--c:var(--b)"></div>
   <div class="rtop"><span id="rD"></span><b id="rT"></b><button type="button" id="rW"></button></div>
-  <div class="rbot"><div class="rst" id="rS"></div><div class="rbt"><button type="button" id="rCall"><span>🔔</span>呼ぶ</button><button type="button" id="rFol"><span>🎥</span>おまかせ</button><button type="button" id="rNow"><span>✊</span>いまやる</button><button type="button" id="rEd"><span>🛋️</span>模様替え</button><button type="button" id="rFull"><span>⛶</span>全画面</button><button type="button" id="rOpt"><span>⚙</span>設定</button></div></div>
+  <div class="rbot"><button type="button" id="rMc" hidden><img src="data:image/webp;base64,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" alt="">ばふの町へ</button><div class="rst" id="rS"></div><div class="rbt"><button type="button" id="rCall"><span>🔔</span>呼ぶ</button><button type="button" id="rFol"><span>🎥</span>おまかせ</button><button type="button" id="rNow"><span>✊</span>いまやる</button><button type="button" id="rEd"><span>🛋️</span>模様替え</button><button type="button" id="rFull"><span>⛶</span>全画面</button><button type="button" id="rOpt"><span>⚙</span>設定</button></div></div>
   <div class="rnm" id="rnl">リビング</div><div class="rnm" id="rna"></div><div class="rnm" id="rnb"></div>
   <div class="etop"><button type="button" id="eX">やめる</button><button type="button" id="eV" aria-label="見る向きを90度変える">⟳ 視点</button><button type="button" id="eU" aria-label="1つ元に戻す">↶ 戻す</button><button type="button" id="eR" aria-label="戻したものをやり直す">↷</button><button type="button" id="eS" class="pri">保存</button></div>
   <div class="ebot"><div class="eft" id="eF"></div><div class="epn"><p id="eW" hidden></p><div id="eP"></div></div></div>
   <div id="rMsg">部屋を準備しています…</div></section>
 <div class="sheet" id="rnow"><div class="pane"><h2>いまやる</h2><div id="nwL"></div></div></div>
+<div class="sheet" id="mcS"><div class="pane"><h2>ばふの町の鍵</h2><p id="mcT" role="status" style="margin:0 0 12px"></p><div class="acts"><button type="button" class="btn ghost" id="mcN">やめる</button><button type="button" class="btn" id="mcY">保存する</button><button type="button" class="btn" id="mcG">ばふの町へ</button></div></div></div>
 <div class="sheet" id="ropt"><div class="pane"><h2>部屋の設定</h2>
   <div class="f"><label for="oW">窓の外の天気</label><select id="oW"><option value="auto">自動（実際の天気）</option><option value="sun">晴れ</option><option value="cloud">くもり</option><option value="rain">雨</option><option value="snow">雪</option></select></div>
   <div class="f"><label for="oC">天気を調べる場所</label><select id="oC"></select></div>
@@ -1154,7 +1156,7 @@ function renderRoom(){const on=view==="room"&&!document.hidden;if(view!=="room"&
   if(!on){if(rm)rm.stop();return}
   rmFit();rmWeather();const st=rmStates(),N=new Date(),h=N.getHours()+N.getMinutes()/60,n=moveN();
   $("rD").textContent=`${N.getMonth()+1}/${N.getDate()}(${"日月火水木金土"[N.getDay()]})`;$("rT").textContent=`${N.getHours()}:${pad(N.getMinutes())}`;$("rW").textContent={sun:h<6||h>18.3?"晴れ 🌙":"晴れ ☀️",cloud:"くもり ☁️",rain:"雨 🌧️",snow:"雪 ⛄"}[rmWx];
-  $("room").classList.toggle("nt",h<6||h>17.8);
+  $("room").classList.toggle("nt",h<6||h>17.8);$("rMc").hidden=!mcKey();
   $("rS").innerHTML=["a","b"].map(w=>`<div style="--c:${col(w)}"><b>${esc(nm(w))}</b>${esc(st[w].text)}</div>`).join("");
   $("rFol").classList.toggle("on",!!rmFol);$("rFol").lastChild.textContent=rmFol===3?"全体":rmFol?nm(RF[rmFol]):"おまかせ";$("rNow").classList.toggle("on",!!nowOf(L.me));$("rFull").lastChild.textContent=document.body.classList.contains("rfull")?"もどす":"全画面";
   for(const w of "ab"){const t=Object.values(L.tasks).filter(t=>t.t==="tw"&&t.who===w&&!t.del&&Date.now()-t.ts<432e5&&!veiled(t)).sort((x,y)=>y.ts-x.ts)[0],e=$("rL"+w),k=t?t.note.replace(/\s+/g," "):"";const h_=(k&&st[w].spot!=="bed"?`<p>${esc([...k].slice(0,22).join(""))}${[...k].length>22?"…":""}</p>`:"")+`<i>${esc(nm(w))}${st[w].spot==="bed"?" 💤":""}</i>`;if(rmLab[w]!==h_){rmLab[w]=h_;e.innerHTML=h_}}
@@ -1231,6 +1233,43 @@ document.addEventListener("visibilitychange",()=>renderRoom());addEventListener(
 setInterval(()=>{if(view==="room")renderRoom()},15000);
 if(/[#&]v=room/.test(location.hash))view="room";
 
+// ---- ばふの町（../machi/ は暗号化ずみ。鍵は共有データの tasks/cfg_machi にだけ置き、このファイルには書かない） ----
+// cfg_line と同じ形で保存する。古い版のページは cfg を表示しないので、混ざっていても困らない
+const MCK="cfg_machi",mcOk=k=>/^[\w-]{43}$/.test(k||""),mcKey=()=>{const c=L.tasks[MCK];return c&&mcOk(c.url)?c.url:""};
+let mcP="",mcRep=false,mcBusy=false;
+function mcGo(){const k=mcKey();if(!k)return;let ok=false;try{localStorage.setItem("bafumachi-kagi",k);ok=localStorage.getItem("bafumachi-kagi")===k}catch(e){}
+  const app=navigator.standalone||matchMedia("(display-mode:standalone)").matches;
+  if(!/[#&]v=room/.test(location.hash))history.replaceState(null,"",location.pathname+location.search+(location.hash.length>1?location.hash+"&":"#")+"v=room");
+  location.href="../machi/"+(ok&&!app?"":"#k="+k)}
+$("rMc").onclick=$("mcG").onclick=mcGo;
+function mcShow(text,mode){$("mcT").textContent=text;$("mcY").hidden=mode!=="ask";$("mcG").hidden=mode!=="go";$("mcN").textContent=mode==="ask"?"やめる":"閉じる";for(const i of ["mcY","mcG"])$(i).style.display=$(i).hidden?"none":"";$("mcS").classList.add("show")}
+// 本人用のリンク（#machi=鍵）。住所欄の鍵はすぐ消し、確かめてから保存する
+function mcTake(){const h=new URLSearchParams(location.hash.slice(1));if(!h.has("machi"))return;const k=h.get("machi");h.delete("machi");const q=String(h);history.replaceState(null,"",location.pathname+location.search+(q?"#"+q:""));
+  mcP="";mcRep=false;
+  if(!mcOk(k))mcShow("リンクが途中で切れているようです。リンク全体を、もう一度押してください。","end");
+  else if(!shared())mcShow("この画面は、ふたりの共有につながっていません。いつも「ふたりのタスク」を開いているブラウザで、もう一度リンクを開いてください。","end");
+  else if(mcKey()===k)mcShow("この鍵は、もう保存されています。「部屋」のボタンから、いつでも行けます。","go");
+  else{mcP=k;mcShow("鍵を保存すると、ふたりの「部屋」に「ばふの町へ」のボタンが出ます。タスクや予定は変わりません。共有リンクを知っている人は、町も見られます。","ask")}}
+async function mcReq(u,o){const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);try{const r=await fetch(u,Object.assign({signal:c.signal,cache:"no-store"},o));return{ok:r.ok,st:r.status,b:new Uint8Array(await r.arrayBuffer())}}finally{clearTimeout(t)}}
+async function mcSave(){const k=mcP,url=base()+"/tasks/"+MCK+".json",js=b=>JSON.parse(new TextDecoder().decode(b)),NG="データベースの決まりで、保存できませんでした。タスクや予定は、そのまま使えます。Claudeに「町の鍵が保存できない」と伝えてください。";
+  mcShow("鍵を確かめています…","wait");
+  try{
+    const t=await mcReq("../machi/t.bin");if(!t.ok)return mcShow("町が、まだ公開されていないようです。少し待ってから「保存する」を押してください。","ask");
+    try{const raw=Uint8Array.from(atob(k.replace(/-/g,"+").replace(/_/g,"/")+"="),c=>c.charCodeAt(0)),key=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);
+      await crypto.subtle.decrypt({name:"AES-GCM",iv:t.b.subarray(0,12),additionalData:new TextEncoder().encode("t.bin")},key,t.b.subarray(12))}
+    catch(e){mcP="";return mcShow("この鍵では、町が開きません。何も保存していません。新しいリンクを使ってください。","end")}
+    const g=await mcReq(url);if(g.st===401||g.st===403)return mcShow(NG,"end");if(!g.ok)throw 0;
+    const now=js(g.b);
+    if(now&&now.url&&now.url!==k&&!mcRep){mcRep=true;return mcShow("別の鍵が、もう保存されています。「保存する」を押すと、新しい鍵に入れ替えます。","ask")}
+    const d={t:"cfg",title:"ばふの町の鍵",who:"both",url:k,on:true,ts:Date.now()};
+    // push() は使わない。拒否されると送信待ちの先頭に残り、ほかの変更まで送れなくなるため
+    if(!now||now.url!==k){const r=await mcReq(url,{method:"PUT",body:JSON.stringify(d)});if(r.st>=400&&r.st<500)return mcShow(NG,"end");if(!r.ok||(js(r.b)||{}).url!==k)throw 0}
+    L.tasks[MCK]=now&&now.url===k?now:d;saveL();mcP="";view="room";render();mcShow("保存しました。「部屋」の「ばふの町へ」から、2人とも行けます。","go");
+  }catch(e){mcShow("つながりませんでした。まだ保存していません。電波のある所で、もう一度「保存する」を押してください。","ask")}}
+$("mcY").onclick=async()=>{if(mcBusy||!mcP)return;mcBusy=true;try{await mcSave()}finally{mcBusy=false}};
+$("mcN").onclick=()=>{$("mcS").classList.remove("show")};
+addEventListener("hashchange",mcTake);addEventListener("pageshow",e=>{if(e.persisted)connect()});
+
 // ---- log view ----
 let lgW="all";
 // ログが指す項目を探す。ref がない古いログは、文面の名前が一致するものを使う
@@ -1283,7 +1322,7 @@ $("impB").onclick=()=>{let j;try{j=JSON.parse($("impT").value)}catch(e){const r=
     o.by=L.me;o.ts=Date.now();putTask(id,o,{silent:true});n++}
   $("impMsg").textContent=`${n}件を取り込みました${skip?`（${skip}件はすでにあるためスキップ）`:""}。`;$("impT").value="";toast(`${n}件を取り込みました`);if(n)addLog(`データを取り込み：${n}件`,"add")};
 
-render();connect();flush();
+render();connect();flush();mcTake();
 }
 </script>
 </body>

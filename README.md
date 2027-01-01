@@ -5,6 +5,7 @@
 | フォルダ | 内容 | 公開ページ |
 | --- | --- | --- |
 | `tasks/` | ふたりのタスク（タスク、つぶやき、部屋、お金、予定） | [開く](https://isonofamilyfood121423-commits.github.io/wasteland-3d/tasks/) |
+| `machi/` | 暗号化ずみのページ。「ふたりのタスク」の「部屋」から開く。手で直さない | 鍵が必要 |
 | `ikejuso-post/` | YouTube投稿ツールの紹介ページとプライバシーポリシー | [開く](https://isonofamilyfood121423-commits.github.io/wasteland-3d/ikejuso-post/) |
 | `dev/` | 作るための材料。ページとしては使わない | なし |
 
