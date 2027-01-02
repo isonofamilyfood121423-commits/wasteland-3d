@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive,noimageindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';img-src blob: data:;font-src data:;connect-src 'self';base-uri 'none';form-action 'none'">
+<title>鍵が必要です</title>
+<link rel="icon" href="data:,">
+<style>
+body{margin:0;min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:14px;padding:20px;text-align:center;font:16px/1.7 system-ui,sans-serif;color:#20283a;background:#f7f4ee}
+p{margin:0}a,button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border:2px solid #20283a;border-radius:12px;background:#fff;color:inherit;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}[hidden]{display:none}
+</style>
+</head>
+<body>
+<p id="m" role="status"></p>
+<button id="r" hidden>もう一度</button>
+<a id="t" href="../../tasks/#v=room" hidden>ふたりのタスクへ</a>
+<noscript><p>JavaScriptをオンにすると使えます。</p></noscript>
+<script>
+(()=>{
+const N="bafumachi-kagi",OK=/^[\w-]{43}$/,E=i=>document.getElementById(i);
+const stores=["localStorage","sessionStorage"],get=s=>{try{return window[s].getItem(N)}catch(e){return null}},del=s=>{try{window[s].removeItem(N)}catch(e){}};
+const keep=k=>stores.some(s=>{try{window[s].setItem(N,k);return window[s].getItem(N)===k}catch(e){return false}});
+const say=(m,retry,link)=>{E("m").textContent=m;E("r").hidden=!retry;E("t").hidden=!link};
+const bytes=k=>Uint8Array.from(atob(k.replace(/-/g,"+").replace(/_/g,"/")+"="),c=>c.charCodeAt(0));
+const load=async(n,o)=>{const r=await fetch(n,o);if(!r.ok)throw Error("net");return new Uint8Array(await r.arrayBuffer())};
+// 1ファイル＝IV 12バイト＋暗号文。ファイル名も一緒に確かめる（入れ替え防止）
+const open=async(key,n,b)=>crypto.subtle.decrypt({name:"AES-GCM",iv:b.subarray(0,12),additionalData:new TextEncoder().encode(n)},key,b.subarray(12));
+async function go(){
+  const h=new URLSearchParams(location.hash.slice(1)).get("k");
+  const ks=[...new Set([h,...stores.map(get)].filter(k=>OK.test(k||"")))];
+  if(!ks.length){say(h===null?"鍵が必要です":"この鍵では開けません",false,true);return}
+  if(!window.crypto||!crypto.subtle){say("このブラウザでは開けません",false,true);return}
+  say("ひらいています…",false,false);
+  let b;try{b=await load("../s.bin",{cache:"no-cache"})}catch(e){say("つながりませんでした。電波のある所で、もう一度どうぞ",true,true);return}
+  for(const k of ks){let key,html;
+    try{key=await crypto.subtle.importKey("raw",bytes(k),"AES-GCM",false,["decrypt"]);html=new TextDecoder().decode(await open(key,"s.bin",b))}catch(e){stores.forEach(s=>{if(get(s)===k)del(s)});continue}
+    if(keep(k)&&location.hash)history.replaceState(null,"",location.pathname+location.search);
+    window.__machi=async n=>open(key,n,await load("../e/"+n));
+    document.open();document.write(html);document.close();return}
+  if(h!==null)history.replaceState(null,"",location.pathname+location.search);
+  say("この鍵では開けません。「部屋」のボタンから、もう一度どうぞ",false,true);
+}
+E("r").onclick=go;addEventListener("hashchange",()=>{if(/[#&]k=/.test(location.hash))go()});go();
+})();
+</script>
+</body>
+</html>
